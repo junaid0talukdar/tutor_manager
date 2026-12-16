@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tuition Tracker - Manage Your Teaching</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--gray-100);
+            color: var(--gray-800);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 24px 0;
+            margin-bottom: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        header p {
+            text-align: center;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card .value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-card .label {
+            font-size: 0.875rem;
+            color: var(--gray-500);
+            margin-top: 4px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: white;
+            border: 2px solid var(--gray-200);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--gray-600);
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 16px;
+            color: var(--gray-800);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: var(--gray-700);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid var(--gray-200);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 8px 12px;
+            font-size: 0.875rem;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.875rem;
+        }
+
+        .student-list {
+            list-style: none;
+        }
+
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+
+        .student-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .student-info h3 {
+            font-size: 1.1rem;
+            color: var(--gray-800);
+        }
+
+        .student-info p {
+            font-size: 0.875rem;
+            color: var(--gray-500);
+            margin-top: 4px;
+        }
+
+        .student-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-batch {
+            background: var(--primary);
+            color: white;
+        }
+
+        .badge-individual {
+            background: var(--success);
+            color: white;
+        }
+
+        .session-item {
+            padding: 14px;
+            border-left: 4px solid var(--primary);
+            background: var(--gray-50);
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 12px;
+        }
+
+        .session-item.future {
+            border-left-color: var(--warning);
+            background: #fffbeb;
+        }
+
+        .session-item.paid {
+            border-left-color: var(--success);
+        }
+
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .session-date {
+            font-weight: 600;
+            color: var(--gray-800);
+        }
+
+        .session-type {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+        }
+
+        .session-details {
+            font-size: 0.875rem;
+            color: var(--gray-600);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray-500);
+        }
+
+        .empty-state p {
+            margin-top: 8px;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.25rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray-500);
+        }
+
+        .total-earnings {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        .data-controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--gray-800);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 8px;
+            display: none;
+            z-index: 2000;
+        }
+
+        .notification.show {
+            display: block;
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Tuition Tracker</h1>
+            <p>Manage your teaching schedule, students, and earnings</p>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="value" id="totalStudents">0</div>
+                <div class="label">Students/Batches</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="totalClasses">0</div>
+                <div class="label">Classes Taught</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="upcomingClasses">0</div>
+                <div class="label">Upcoming Classes</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="totalEarnings">৳0</div>
+                <div class="label">Total Earnings</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="students">Students & Batches</button>
+            <button class="tab-btn" data-tab="history">Teaching History</button>
+            <button class="tab-btn" data-tab="schedule">Future Schedule</button>
+            <button class="tab-btn" data-tab="earnings">Earnings</button>
+            <button class="tab-btn" data-tab="settings">Settings</button>
+        </div>
+
+        <!-- Students Tab -->
+        <div class="tab-content active" id="students-tab">
+            <div class="card">
+                <h2>Add New Student/Batch</h2>
+                <form id="addStudentForm">
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select id="studentType" required>
+                            <option value="individual">Individual Student</option>
+                            <option value="batch">Batch (Multiple Students)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Name / Batch Title</label>
+                        <input type="text" id="studentName" placeholder="e.g., Rahim (Class 10) or Batch A - Science Group" required>
+                    </div>
+                    <div class="form-group" id="batchStudentsGroup" style="display: none;">
+                        <label>Student Names in Batch (comma separated)</label>
+                        <textarea id="batchStudents" placeholder="e.g., Rahim, Karim, Salam" rows="3"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Fee per Class (৳)</label>
+                            <input type="number" id="feePerClass" placeholder="e.g., 500" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Classes per Week</label>
+                            <input type="number" id="classesPerWeek" placeholder="e.g., 3">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Notes (optional)</label>
+                        <textarea id="studentNotes" placeholder="Any special notes..." rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Student/Batch</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Your Students & Batches</h2>
+                <ul class="student-list" id="studentList">
+                    <li class="empty-state">
+                        <p>No students added yet. Add your first student above!</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div class="tab-content" id="history-tab">
+            <div class="card">
+                <h2>Log a Teaching Session</h2>
+                <form id="logSessionForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Student/Batch</label>
+                            <select id="sessionStudent" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="sessionDate" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Topics Covered (optional)</label>
+                        <textarea id="sessionTopics" placeholder="e.g., Algebra - Quadratic Equations" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Received?</label>
+                        <select id="sessionPayment">
+                            <option value="no">Not paid yet</option>
+                            <option value="yes">Paid</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="paymentAmountGroup" style="display: none;">
+                        <label>Amount Received (৳)</label>
+                        <input type="number" id="paymentAmount" placeholder="e.g., 500">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Log Session</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Teaching History</h2>
+                <div id="sessionHistory">
+                    <div class="empty-state">
+                        <p>No sessions logged yet.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Tab -->
+        <div class="tab-content" id="schedule-tab">
+            <div class="card">
+                <h2>Add to Future Schedule</h2>
+                <form id="addScheduleForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Student/Batch</label>
+                            <select id="scheduleStudent" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="scheduleDate" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Time (optional)</label>
+                            <input type="time" id="scheduleTime">
+                        </div>
+                        <div class="form-group">
+                            <label>Topics Planned (optional)</label>
+                            <input type="text" id="scheduleTopics" placeholder="e.g., Chapter 5 Review">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add to Schedule</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Upcoming Schedule</h2>
+                <div id="futureSchedule">
+                    <div class="empty-state">
+                        <p>No upcoming classes scheduled.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Earnings Tab -->
+        <div class="tab-content" id="earnings-tab">
+            <div class="card">
+                <h2>Earnings Overview</h2>
+                <p style="margin-bottom: 16px; color: var(--gray-600);">
+                    Total earnings from all students/batches
+                </p>
+                <div class="total-earnings" id="totalEarningsDetail">৳0</div>
+            </div>
+
+            <div class="card">
+                <h2>Earnings by Student/Batch</h2>
+                <div id="earningsByStudent">
+                    <div class="empty-state">
+                        <p>No earnings recorded yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Payment History</h2>
+                <div id="paymentHistory">
+                    <div class="empty-state">
+                        <p>No payments recorded yet.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div class="tab-content" id="settings-tab">
+            <div class="card">
+                <h2>Data Management</h2>
+                <p style="margin-bottom: 16px; color: var(--gray-600);">
+                    Your data is stored locally in your browser. You can export it for backup or import it on another device.
+                </p>
+                <div class="data-controls">
+                    <button class="btn btn-primary" onclick="exportData()">Export Data</button>
+                    <button class="btn btn-success" onclick="document.getElementById('importFile').click()">Import Data</button>
+                    <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importData(event)">
+                    <button class="btn btn-danger" onclick="clearAllData()">Clear All Data</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>About</h2>
+                <p style="color: var(--gray-600);">
+                    <strong>Tuition Tracker</strong> helps you manage your teaching schedule, track students, and monitor earnings.
+                </p>
+                <p style="color: var(--gray-600); margin-top: 8px;">
+                    All data is stored locally in your browser and is not sent to any server.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Detail Modal -->
+    <div class="modal-overlay" id="studentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalStudentName">Student Details</h2>
+                <button class="modal-close" onclick="closeModal('studentModal')">&times;</button>
+            </div>
+            <div id="modalStudentContent"></div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // Data storage
+        let data = {
+            students: [],
+            sessions: [],
+            schedule: [],
+            payments: []
+        };
+
+        // Load data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('tuitionTrackerData');
+            if (saved) {
+                data = JSON.parse(saved);
+            }
+            updateUI();
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('tuitionTrackerData', JSON.stringify(data));
+            updateUI();
+        }
+
+        // Generate unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Format date
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            return '৳' + amount.toLocaleString();
+        }
+
+        // Show notification
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification show ' + type;
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // Show/hide batch students field
+        document.getElementById('studentType').addEventListener('change', (e) => {
+            const batchGroup = document.getElementById('batchStudentsGroup');
+            batchGroup.style.display = e.target.value === 'batch' ? 'block' : 'none';
+        });
+
+        // Show/hide payment amount field
+        document.getElementById('sessionPayment').addEventListener('change', (e) => {
+            const paymentGroup = document.getElementById('paymentAmountGroup');
+            paymentGroup.style.display = e.target.value === 'yes' ? 'block' : 'none';
+        });
+
+        // Add student/batch
+        document.getElementById('addStudentForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const type = document.getElementById('studentType').value;
+            const student = {
+                id: generateId(),
+                type: type,
+                name: document.getElementById('studentName').value,
+                batchStudents: type === 'batch' ?
+                    document.getElementById('batchStudents').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                feePerClass: parseFloat(document.getElementById('feePerClass').value) || 0,
+                classesPerWeek: parseInt(document.getElementById('classesPerWeek').value) || 0,
+                notes: document.getElementById('studentNotes').value,
+                createdAt: new Date().toISOString()
+            };
+
+            data.students.push(student);
+            saveData();
+
+            document.getElementById('addStudentForm').reset();
+            document.getElementById('batchStudentsGroup').style.display = 'none';
+            showNotification('Student/Batch added successfully!');
+        });
+
+        // Log session
+        document.getElementById('logSessionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const studentId = document.getElementById('sessionStudent').value;
+            const student = data.students.find(s => s.id === studentId);
+            const date = document.getElementById('sessionDate').value;
+            const isPaid = document.getElementById('sessionPayment').value === 'yes';
+            const amount = isPaid ? parseFloat(document.getElementById('paymentAmount').value) || student.feePerClass : 0;
+
+            const session = {
+                id: generateId(),
+                studentId: studentId,
+                date: date,
+                topics: document.getElementById('sessionTopics').value,
+                isPaid: isPaid,
+                amount: amount,
+                loggedAt: new Date().toISOString()
+            };
+
+            data.sessions.push(session);
+
+            if (isPaid && amount > 0) {
+                data.payments.push({
+                    id: generateId(),
+                    sessionId: session.id,
+                    studentId: studentId,
+                    amount: amount,
+                    date: date,
+                    recordedAt: new Date().toISOString()
+                });
+            }
+
+            saveData();
+
+            document.getElementById('logSessionForm').reset();
+            document.getElementById('paymentAmountGroup').style.display = 'none';
+            document.getElementById('sessionDate').valueAsDate = new Date();
+            showNotification('Session logged successfully!');
+        });
+
+        // Add to schedule
+        document.getElementById('addScheduleForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const scheduleItem = {
+                id: generateId(),
+                studentId: document.getElementById('scheduleStudent').value,
+                date: document.getElementById('scheduleDate').value,
+                time: document.getElementById('scheduleTime').value,
+                topics: document.getElementById('scheduleTopics').value,
+                createdAt: new Date().toISOString()
+            };
+
+            data.schedule.push(scheduleItem);
+            saveData();
+
+            document.getElementById('addScheduleForm').reset();
+            document.getElementById('scheduleDate').valueAsDate = new Date();
+            showNotification('Schedule added successfully!');
+        });
+
+        // Delete student
+        function deleteStudent(id) {
+            if (confirm('Are you sure? This will also delete all sessions and schedule items for this student.')) {
+                data.students = data.students.filter(s => s.id !== id);
+                data.sessions = data.sessions.filter(s => s.studentId !== id);
+                data.schedule = data.schedule.filter(s => s.studentId !== id);
+                data.payments = data.payments.filter(p => p.studentId !== id);
+                saveData();
+                showNotification('Student deleted successfully!');
+            }
+        }
+
+        // Delete session
+        function deleteSession(id) {
+            if (confirm('Delete this session?')) {
+                const session = data.sessions.find(s => s.id === id);
+                data.sessions = data.sessions.filter(s => s.id !== id);
+                if (session && session.isPaid) {
+                    data.payments = data.payments.filter(p => p.sessionId !== id);
+                }
+                saveData();
+                showNotification('Session deleted!');
+            }
+        }
+
+        // Delete schedule item
+        function deleteSchedule(id) {
+            if (confirm('Remove from schedule?')) {
+                data.schedule = data.schedule.filter(s => s.id !== id);
+                saveData();
+                showNotification('Schedule item removed!');
+            }
+        }
+
+        // Open student detail modal
+        function openStudentModal(id) {
+            const student = data.students.find(s => s.id === id);
+            if (!student) return;
+
+            const studentSessions = data.sessions.filter(s => s.studentId === id);
+            const totalClasses = studentSessions.filter(s => new Date(s.date) <= new Date()).length;
+            const totalEarned = studentSessions
+                .filter(s => s.isPaid)
+                .reduce((sum, s) => sum + s.amount, 0);
+            const pendingAmount = studentSessions
+                .filter(s => !s.isPaid)
+                .reduce((sum, s) => sum + (s.amount || student.feePerClass), 0);
+
+            const content = document.getElementById('modalStudentContent');
+            content.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <p><strong>Type:</strong> ${student.type === 'batch' ? 'Batch' : 'Individual'}</p>
+                    ${student.type === 'batch' && student.batchStudents.length > 0 ?
+                        `<p><strong>Students:</strong> ${student.batchStudents.join(', ')}</p>` : ''}
+                    <p><strong>Fee per Class:</strong> ${formatCurrency(student.feePerClass)}</p>
+                    ${student.classesPerWeek ? `<p><strong>Classes per Week:</strong> ${student.classesPerWeek}</p>` : ''}
+                    ${student.notes ? `<p><strong>Notes:</strong> ${student.notes}</p>` : ''}
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
+                    <div style="background: var(--gray-50); padding: 16px; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">${totalClasses}</div>
+                        <div style="font-size: 0.875rem; color: var(--gray-500);">Classes Taught</div>
+                    </div>
+                    <div style="background: var(--gray-50); padding: 16px; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--success);">${formatCurrency(totalEarned)}</div>
+                        <div style="font-size: 0.875rem; color: var(--gray-500);">Total Earned</div>
+                    </div>
+                    <div style="background: var(--gray-50); padding: 16px; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--warning);">${formatCurrency(pendingAmount)}</div>
+                        <div style="font-size: 0.875rem; color: var(--gray-500);">Pending</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 12px;">Recent Sessions</h3>
+                <div style="max-height: 200px; overflow-y: auto;">
+                    ${studentSessions.slice(-5).reverse().map(s => `
+                        <div class="session-item ${s.isPaid ? 'paid' : ''}" style="margin-bottom: 8px;">
+                            <div style="font-weight: 600;">${formatDate(s.date)}</div>
+                            <div style="font-size: 0.875rem; color: var(--gray-500);">
+                                ${s.isPaid ? '✓ Paid' : '○ Pending'} - ${formatCurrency(s.amount || student.feePerClass)}
+                            </div>
+                        </div>
+                    `).join('') || '<p style="color: var(--gray-500);">No sessions yet.</p>'}
+                </div>
+
+                <button class="btn btn-danger" onclick="deleteStudent('${student.id}'); closeModal('studentModal');" style="margin-top: 20px; width: 100%;">
+                    Delete Student/Batch
+                </button>
+            `;
+
+            document.getElementById('modalStudentName').textContent = student.name;
+            document.getElementById('studentModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Export data
+        function exportData() {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tuition-tracker-backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showNotification('Data exported successfully!');
+        }
+
+        // Import data
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.students && imported.sessions) {
+                        data = imported;
+                        saveData();
+                        showNotification('Data imported successfully!');
+                    } else {
+                        throw new Error('Invalid data format');
+                    }
+                } catch (err) {
+                    showNotification('Error importing data. Please check the file.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (confirm('Are you sure you want to delete ALL data? This cannot be undone.')) {
+                localStorage.removeItem('tuitionTrackerData');
+                data = { students: [], sessions: [], schedule: [], payments: [] };
+                updateUI();
+                showNotification('All data cleared!');
+            }
+        }
+
+        // Update UI
+        function updateUI() {
+            // Update stats
+            const today = new Date();
+            const totalStudents = data.students.length;
+            const totalClasses = data.sessions.filter(s => new Date(s.date) <= today).length;
+            const upcomingClasses = data.schedule.filter(s => new Date(s.date) >= today).length;
+            const totalEarnings = data.payments.reduce((sum, p) => sum + p.amount, 0);
+
+            document.getElementById('totalStudents').textContent = totalStudents;
+            document.getElementById('totalClasses').textContent = totalClasses;
+            document.getElementById('upcomingClasses').textContent = upcomingClasses;
+            document.getElementById('totalEarnings').textContent = formatCurrency(totalEarnings);
+            document.getElementById('totalEarningsDetail').textContent = formatCurrency(totalEarnings);
+
+            // Update student dropdowns
+            const studentOptions = data.students.map(s =>
+                `<option value="${s.id}">${s.name} (${s.type === 'batch' ? 'Batch' : 'Individual'})</option>`
+            ).join('');
+
+            document.getElementById('sessionStudent').innerHTML = studentOptions || '<option value="">No students</option>';
+            document.getElementById('scheduleStudent').innerHTML = studentOptions || '<option value="">No students</option>';
+
+            // Update student list
+            const studentList = document.getElementById('studentList');
+            if (data.students.length === 0) {
+                studentList.innerHTML = '<li class="empty-state"><p>No students added yet. Add your first student above!</p></li>';
+            } else {
+                studentList.innerHTML = data.students.map(s => {
+                    const sessionsCount = data.sessions.filter(sess => sess.studentId === s.id && new Date(sess.date) <= today).length;
+                    const earned = data.sessions
+                        .filter(sess => sess.studentId === s.id && sess.isPaid)
+                        .reduce((sum, sess) => sum + sess.amount, 0);
+
+                    return `
+                        <li class="student-item">
+                            <div class="student-info">
+                                <h3>
+                                    ${s.name}
+                                    <span class="badge ${s.type === 'batch' ? 'badge-batch' : 'badge-individual'}">
+                                        ${s.type === 'batch' ? 'Batch' : 'Individual'}
+                                    </span>
+                                </h3>
+                                <p>${sessionsCount} classes taught • ${formatCurrency(earned)} earned • ${formatCurrency(s.feePerClass)}/class</p>
+                                ${s.type === 'batch' && s.batchStudents.length > 0 ?
+                                    `<p style="font-size: 0.75rem;">Students: ${s.batchStudents.join(', ')}</p>` : ''}
+                            </div>
+                            <div class="student-actions">
+                                <button class="btn btn-sm btn-primary" onclick="openStudentModal('${s.id}')">View</button>
+                                <button class="btn btn-sm btn-success" onclick="document.getElementById('sessionStudent').value='${s.id}'; document.querySelectorAll('.tab-btn')[1].click();">Log Class</button>
+                            </div>
+                        </li>
+                    `;
+                }).join('');
+            }
+
+            // Update session history
+            const sessionHistory = document.getElementById('sessionHistory');
+            const sortedSessions = [...data.sessions].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (sortedSessions.length === 0) {
+                sessionHistory.innerHTML = '<div class="empty-state"><p>No sessions logged yet.</p></div>';
+            } else {
+                sessionHistory.innerHTML = sortedSessions.map(s => {
+                    const student = data.students.find(st => st.id === s.studentId);
+                    return `
+                        <div class="session-item ${s.isPaid ? 'paid' : ''}">
+                            <div class="session-header">
+                                <span class="session-date">${formatDate(s.date)}</span>
+                                <button class="btn btn-sm btn-danger" onclick="deleteSession('${s.id}')">Delete</button>
+                            </div>
+                            <div class="session-details">
+                                <strong>${student ? student.name : 'Unknown'}</strong>
+                                ${s.topics ? ` • ${s.topics}` : ''}
+                                <br>
+                                ${s.isPaid ? `✓ Paid: ${formatCurrency(s.amount)}` : `○ Pending: ${formatCurrency(s.amount || (student ? student.feePerClass : 0))}`}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Update future schedule
+            const futureSchedule = document.getElementById('futureSchedule');
+            const sortedSchedule = [...data.schedule].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const upcomingSchedule = sortedSchedule.filter(s => new Date(s.date) >= today);
+
+            if (upcomingSchedule.length === 0) {
+                futureSchedule.innerHTML = '<div class="empty-state"><p>No upcoming classes scheduled.</p></div>';
+            } else {
+                futureSchedule.innerHTML = upcomingSchedule.map(s => {
+                    const student = data.students.find(st => st.id === s.studentId);
+                    return `
+                        <div class="session-item future">
+                            <div class="session-header">
+                                <span class="session-date">${formatDate(s.date)}${s.time ? ` at ${s.time}` : ''}</span>
+                                <button class="btn btn-sm btn-danger" onclick="deleteSchedule('${s.id}')">Remove</button>
+                            </div>
+                            <div class="session-details">
+                                <strong>${student ? student.name : 'Unknown'}</strong>
+                                ${s.topics ? ` • ${s.topics}` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Update earnings by student
+            const earningsByStudent = document.getElementById('earningsByStudent');
+            if (data.students.length === 0) {
+                earningsByStudent.innerHTML = '<div class="empty-state"><p>No earnings recorded yet.</p></div>';
+            } else {
+                earningsByStudent.innerHTML = data.students.map(s => {
+                    const earned = data.sessions
+                        .filter(sess => sess.studentId === s.id && sess.isPaid)
+                        .reduce((sum, sess) => sum + sess.amount, 0);
+                    const pending = data.sessions
+                        .filter(sess => sess.studentId === s.id && !sess.isPaid)
+                        .reduce((sum, sess) => sum + (sess.amount || s.feePerClass), 0);
+                    const classesTaught = data.sessions.filter(sess => sess.studentId === s.id && new Date(sess.date) <= today).length;
+
+                    return `
+                        <div class="student-item" style="margin-bottom: 8px;">
+                            <div class="student-info">
+                                <h3>${s.name}</h3>
+                                <p>${classesTaught} classes • ${formatCurrency(earned)} earned • ${formatCurrency(pending)} pending</p>
+                            </div>
+                            <button class="btn btn-sm btn-primary" onclick="openStudentModal('${s.id}')">Details</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Update payment history
+            const paymentHistory = document.getElementById('paymentHistory');
+            const sortedPayments = [...data.payments].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (sortedPayments.length === 0) {
+                paymentHistory.innerHTML = '<div class="empty-state"><p>No payments recorded yet.</p></div>';
+            } else {
+                paymentHistory.innerHTML = sortedPayments.map(p => {
+                    const student = data.students.find(s => s.id === p.studentId);
+                    return `
+                        <div class="session-item paid">
+                            <div class="session-header">
+                                <span class="session-date">${formatDate(p.date)}</span>
+                            </div>
+                            <div class="session-details">
+                                <strong>${student ? student.name : 'Unknown'}</strong>
+                                <br>
+                                ✓ Received: ${formatCurrency(p.amount)}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Initialize
+        document.getElementById('sessionDate').valueAsDate = new Date();
+        document.getElementById('scheduleDate').valueAsDate = new Date();
+        loadData();
+    </script>
+</body>
+</html>
