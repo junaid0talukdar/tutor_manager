@@ -489,6 +489,173 @@
     <button class="btn btn-success" id="icsAll">Add all classes to phone calendar</button>
     <p class="session-type" style="margin-top:8px">Browser notifications work only while this app is open. For a reminder when it is closed, add the class to your phone calendar.</p>
   </div>
+  <div class="card"><h2>Report (PDF or image)</h2>
+    <div class="form-row">
+      <div class="form-group"><label>Report for</label><select id="rType"><option value="month">One month</option><option value="year">One year</option></select></div>
+      <div class="form-group"><label>Month (for a year report, any month of that year)</label><input type="month" id="rMonth"></div>
+    </div>
+    <div class="row"><button class="btn btn-primary" id="rPdf">Download PDF</button><button class="btn btn-success" id="rImg">Download image</button></div>
+  </div>
+  <div class="card"><h2>Backup</h2>
+    <div class="data-controls">
+      <button class="btn btn-primary" id="export">Export data</button>
+      <button class="btn btn-success" onclick="importFile.click()">Import data</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <button class="btn btn-danger" id="clear">Clear all data</button>
+    </div>
+  </div>
+</div>
+</div>
+<dialog id="payBox"><form id="payForm">
+  <h2 id="payTitle"></h2>
+  <div class="form-group"><label>Amount (৳)</label><input type="number" id="pAmount" min="1" required></div>
+  <div class="form-group"><label>Payment date</label><input type="date" id="pDate" required></div>
+  <div class="form-group"><label>Fee for which month</label><input type="month" id="pMonth" required></div>
+  <div class="row"><button class="btn btn-success">Save payment</button><button type="button" class="btn btn-danger" onclick="payBox.close()">Cancel</button></div>
+</form></dialog>
+<dialog id="infoBox">
+  <h2 id="infoTitle"></h2>
+  <div class="form-group"><label>Month</label><input type="month" id="infoMonth"></div>
+  <div id="infoBody"></div>
+  <div class="row"><button type="button" class="btn btn-primary" onclick="infoBox.close()">Close</button></div>
+</dialog>
+<div class="notification" id="note" role="status"></div>
+<script>
+const KEY='tuitionTrackerData', $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date()), thisMonth=()=>today().slice(0,7);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>'৳'+Number(n||0).toLocaleString();
+const empty=t=>`<div class="empty-state">${t}</div>`;
+const btn=(act,id,text,cls='primary')=>`<button class="btn btn-sm btn-${cls}" data-act="${act}" data-id="${esc(id)}">${text}</button>`;
+
+// Old per-class data -> monthly data (old copy is kept as a backup)
+function migrate(d){
+  d=Object.assign({students:[],sessions:[],schedule:[],payments:[],remind:30},d);
+  d.students.forEach(s=>{
+    if(s.type==='batch'&&!s.members){
+      s.members=(s.batchStudents||[]).map(name=>({id:uid(),name,start:s.start||thisMonth()})); s.check=true;
+    }
+    if(s.fees) return;
+    const est=(s.feePerClass||0)*(s.classesPerWeek||0)*4;
+    s.fees=[{from:thisMonth(),amount:est}]; s.start=thisMonth(); s.check=true;
+  });
+  d.payments.forEach(p=>p.month=p.month||p.date.slice(0,7));
+  return d;
+}
+let data, editing=null, view=new Date(), selected=today();
+view.setDate(1);
+const raw=localStorage.getItem(KEY);
+if(raw && !raw.includes('"fees"')) localStorage.setItem(KEY+'_v1_backup',raw);
+if(raw && !raw.includes('"members"')) localStorage.setItem(KEY+'_v2_backup',raw);
+data=migrate(raw?JSON.parse(raw):{});
+
+const student=id=>data.students.find(s=>s.id===id);
+const nameOf=id=>student(id)?.name||'Unknown';
+const feeFor=(s,m)=>m<s.start?0:([...s.fees].sort((a,b)=>a.from.localeCompare(b.from)).filter(f=>f.from<=m).pop()||s.fees[0]).amount;
+// A "payer" is one batch member, or the individual student
+const payers=s=>s.type==='batch'?(s.members||[]):[{id:'',name:s.name,start:s.start}];
+const paidFor=(s,p,m)=>data.payments.filter(x=>x.studentId===s.id&&x.month===m&&(s.type!=='batch'||x.memberId===p.id)).reduce((t,x)=>t+x.amount,0);
+const owes=(s,p,m)=>m<p.start?0:Math.max(0,feeFor(s,m)-paidFor(s,p,m));
+function totalDue(s){
+  let due=0, d=new Date(s.start+'-01T00:00');
+  while(ymd(d).slice(0,7)<=thisMonth()){
+    const m=ymd(d).slice(0,7);
+    let sum=payers(s).reduce((t,p)=>t+owes(s,p,m),0);
+    if(s.type==='batch') sum-=data.payments.filter(x=>x.studentId===s.id&&x.month===m&&!x.memberId).reduce((t,x)=>t+x.amount,0); // old payments with no name
+    due+=Math.max(0,sum); d.setMonth(d.getMonth()+1);
+  }
+  return due;
+}
+const payName=p=>nameOf(p.studentId)+(p.memberName?' – '+p.memberName:'');
+function toast(t){const n=$('note');n.textContent=t;n.className='notification show success';setTimeout(()=>n.className='notification',3000);}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render();}
+const sortKey=c=>c.date+(c.time||'');
+const upcoming=()=>data.schedule.filter(c=>c.date>=today()).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+
+function classRow(c,done){
+  return `<div class="session-item ${done?'paid':'future'}"><b>${esc(nameOf(c.studentId))}</b><div class="session-details">${c.date} ${esc(c.time||'')} ${c.topics?'• '+esc(c.topics):''}</div><div class="row">${
+    done?btn('delDone',c.id,'Delete       .day.sel{background:#dbeafe}
+        .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 1px;background:var(--warning)}
+        .dot.done{background:var(--success)}
+        .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+        .btn-sm{margin:0}
+        @media(max-width:600px){.container{padding:12px}.student-item{flex-direction:column;align-items:flex-start;gap:8px}.card{padding:14px}}
+        dialog{margin:auto;border:0;border-radius:12px;padding:20px;width:min(92vw,400px)}
+        dialog::backdrop{background:rgba(0,0,0,.5)}
+        .member{display:flex;gap:8px;margin-bottom:8px}
+        .dot.pay{background:var(--primary)}
+        .payer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--gray-200)}
+    </style>
+</head>
+<body>
+<div class="container">
+<header><h1>📚 Tuition Tracker</h1><p>Classes, monthly fees and reminders in one place</p></header>
+<div class="stats-grid" id="stats"></div>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="calendar">Calendar</button>
+  <button class="tab-btn" data-tab="students">Students</button>
+  <button class="tab-btn" data-tab="fees">Monthly Fees</button>
+  <button class="tab-btn" data-tab="settings">Settings</button>
+</div>
+
+<div class="tab-content active" id="calendar-tab">
+  <div class="card">
+    <div class="cal-head"><button class="btn btn-sm btn-primary" id="prev" aria-label="Previous month">‹</button><h2 id="calTitle" style="margin:0"></h2><button class="btn btn-sm btn-primary" id="next" aria-label="Next month">›</button></div>
+    <div class="cal" id="cal"></div>
+    <p class="session-type"><span class="dot"></span> Scheduled <span class="dot done"></span> Taught <span class="dot pay"></span> Payment</p>
+  </div>
+  <div class="card"><h2 id="dayTitle"></h2><div id="dayList"></div></div>
+  <div class="card"><h2>Add class on this date</h2>
+    <form id="classForm">
+      <div class="form-group"><label>Student/Batch</label><select id="cStudent" required></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Time</label><input type="time" id="cTime" required></div>
+        <div class="form-group"><label>Repeat weekly</label><select id="cRepeat"><option value="1">No</option><option value="4">4 weeks</option><option value="8">8 weeks</option><option value="12">12 weeks</option></select></div>
+      </div>
+      <div class="form-group"><label>Topic (optional)</label><input id="cTopic"></div>
+      <button class="btn btn-primary">Add class</button>
+    </form>
+  </div>
+  <div class="card"><h2>Upcoming classes</h2><div id="upcoming"></div></div>
+</div>
+
+<div class="tab-content" id="students-tab">
+  <div class="card"><h2 id="formTitle">Add student/batch</h2>
+    <form id="studentForm">
+      <div class="form-row">
+        <div class="form-group"><label>Type</label><select id="sType"><option value="individual">Individual</option><option value="batch">Batch</option></select></div>
+        <div class="form-group"><label>Name / Batch title</label><input id="sName" required></div>
+      </div>
+      <div class="form-group" id="memberBox" hidden><label>Batch students</label><div id="members"></div><button type="button" class="btn btn-sm btn-success" id="addMember">+ Add student</button></div>
+      <div class="form-row">
+        <div class="form-group"><label id="feeLabel">Fee per Month (৳)</label><input type="number" min="0" id="sFee" required></div>
+        <div class="form-group"><label>Fee starts from</label><input type="month" id="sStart" required></div>
+      </div>
+      <div class="form-group"><label>Notes</label><textarea id="sNotes" rows="2"></textarea></div>
+      <button class="btn btn-primary">Save</button>
+    </form>
+  </div>
+  <div class="card"><h2>Your students</h2><div id="studentList"></div></div>
+</div>
+
+<div class="tab-content" id="fees-tab">
+  <div class="card"><h2>Monthly fees</h2>
+    <div class="form-group"><label>Month</label><input type="month" id="feeMonth"></div>
+    <div id="feeList"></div>
+  </div>
+  <div class="card"><h2>Payment history</h2><div id="payList"></div></div>
+</div>
+
+<div class="tab-content" id="settings-tab">
+  <div class="card"><h2>Reminders</h2>
+    <div class="form-group"><label>Remind me before class</label><select id="remind"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="1440">1 day</option></select></div>
+    <button class="btn btn-primary" id="enable">Turn on notifications</button>
+    <button class="btn btn-success" id="icsAll">Add all classes to phone calendar</button>
+    <p class="session-type" style="margin-top:8px">Browser notifications work only while this app is open. For a reminder when it is closed, add the class to your phone calendar.</p>
+  </div>
   <div class="card"><h2>Backup</h2>
     <div class="data-controls">
       <button class="btn btn-primary" id="export">Export data</button>
