@@ -509,6 +509,13 @@
         .tick{display:block;margin:auto;fill:none;stroke:#059669;stroke-width:4}.tick circle,.tick path{stroke-dasharray:160;stroke-dashoffset:160;animation:draw .7s .2s forwards}
         @keyframes draw{to{stroke-dashoffset:0}}
         @media(prefers-reduced-motion:reduce){.tick circle,.tick path{stroke-dashoffset:0}}
+
+        #home-tab .pills{grid-template-columns:repeat(2,minmax(0,1fr))}
+        button.stat-card{cursor:pointer;font:inherit;color:inherit;width:100%}
+        .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .line{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--edge);padding:12px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+        .line small{display:block;color:var(--gray-500)}
+        @media(max-width:700px){nav.tabs .tab-btn{font-size:.72rem}}
     </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d4ed8">
@@ -520,15 +527,25 @@
 <div class="container">
 <header><h1>📚 Tuition Tracker</h1></header>
 <span id="badge" class="badge"></span>
-<div class="pills" id="stats"></div>
+
 <nav class="tabs">
-  <button class="tab-btn active" data-tab="calendar">Calendar</button>
+  <button class="tab-btn active" data-tab="home">Home</button>
+  <button class="tab-btn" data-tab="calendar">Calendar</button>
   <button class="tab-btn" data-tab="students">Students</button>
   <button class="tab-btn" data-tab="fees">Monthly Fees</button>
   <button class="tab-btn" data-tab="settings">Settings</button>
 </nav>
 
-<div class="tab-content active" id="calendar-tab">
+<div class="tab-content active" id="home-tab">
+  <div class="pills" id="stats"></div>
+  <div class="card"><h2>Quick actions</h2><div class="quick">
+    <button class="btn btn-primary" data-go="student">＋ Add Student</button><button class="btn btn-primary" data-go="class">🗓 Schedule Class</button>
+    <button class="btn btn-success" data-go="pay">৳ Record Payment</button><button class="btn btn-primary" data-go="exam">📝 Add Exam</button></div></div>
+  <div class="card"><h2>Today's schedule</h2><div id="dToday"></div></div>
+  <div class="card"><h2>Upcoming payments</h2><div id="dDue"></div></div>
+  <div class="card"><h2>Recent activities</h2><div id="dRecent"></div></div>
+</div>
+<div class="tab-content" id="calendar-tab">
   <div class="card" id="liveCard" hidden></div>
   <div class="card"><h2>Today</h2><div id="todayList"></div></div>
   <div class="card">
@@ -622,6 +639,7 @@
 <dialog id="mvBox"><form id="mvForm"><h2>Reschedule</h2>
   <div class="form-group"><input type="date" id="mvDate" required></div><div class="form-group"><input type="time" id="mvTime" required></div>
   <div class="row"><button class="btn btn-success">Save</button><button type="button" class="btn btn-danger" onclick="mvBox.close()">Close</button></div></form></dialog>
+<dialog id="detailBox"><h2 id="dTitle"></h2><div id="dBody"></div><div class="row"><button type="button" class="btn btn-primary" onclick="detailBox.close()">Close</button></div></dialog>
 <dialog id="payBox"><form id="payForm">
   <h2 id="payTitle"></h2>
   <div class="form-group"><label>Amount (৳)</label><input type="number" id="pAmount" min="1" required></div>
@@ -759,13 +777,6 @@ function classRow(c,done){
 }
 function render(){
   const month=thisMonth();
-  const doneToday=data.sessions.filter(c=>c.date===today()).length, allToday=doneToday+data.schedule.filter(c=>c.date===today()&&!c.status).length;
-  const owing=data.students.filter(s=>totalDue(s)>0);
-  $('stats').innerHTML=[[`${doneToday} / ${allToday}`,"Today's classes done",''],
-    [money(data.payments.filter(x=>x.date.startsWith(month)).reduce((t,x)=>t+x.amount,0)),'Collected this month','ok'],
-    [money(owing.reduce((t,s)=>t+totalDue(s),0)),`Pending (${owing.length})`,'warn']]
-    .map(([v,l,k])=>`<div class="stat-card ${k}"><div class="value">${v}</div><div class="label">${l}</div></div>`).join('');
-
   const y=view.getFullYear(), m=view.getMonth();
   $('calTitle').textContent=view.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   let cells=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(d=>`<small>${d}</small>`).join('');
@@ -888,6 +899,58 @@ document.addEventListener('click',e=>{
   }
 });
 let paying, infoId, recId, mvId;
+const line=(left,right,attr='')=>`<button type="button" class="line" ${attr}><span>${left}</span><b>${right}</b></button>`;
+const prof=id=>`data-act="info" data-id="${esc(id)}"`;
+const prevMonth=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return ymd(d).slice(0,7);};
+function info(){
+  const m=thisMonth(), lm=prevMonth();
+  const people=[], before=[];
+  data.students.forEach(s=>payers(s).forEach(p=>{
+    if(!s.archived&&!p.end) people.push({s,p});
+    if(active(s,p,lm)) before.push(p);
+  }));
+  return {people,diff:people.length-before.length,
+    pays:data.payments.filter(x=>x.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date)),
+    done:data.sessions.filter(c=>c.date.startsWith(m)).sort((a,b)=>sortKey(b).localeCompare(sortKey(a))),
+    owing:data.students.map(s=>({s,due:totalDue(s)})).filter(x=>x.due>0).sort((a,b)=>b.due-a.due)};
+}
+const payLine=x=>line(`${esc(payName(x))}<small>${x.date} • for ${x.month}</small>`,money(x.amount),prof(x.studentId));
+const dueLine=x=>line(esc(x.s.name),money(x.due),prof(x.s.id));
+function dash(){
+  const d=info(), t=today();
+  $('stats').innerHTML=[['income',money(d.pays.reduce((a,x)=>a+x.amount,0)),'Income this month ›','ok'],
+    ['due',money(d.owing.reduce((a,x)=>a+x.due,0)),`Total due (${d.owing.length}) ›`,'warn'],
+    ['classes',d.done.length,'Classes done this month ›',''],
+    ['students',d.people.length,`Students ${d.diff>0?'▲ '+d.diff:d.diff<0?'▼ '+-d.diff:'• no change'} ›`,'']]
+    .map(([k,v,l,c])=>`<button type="button" class="stat-card ${c}" data-stat="${k}"><div class="value">${v}</div><div class="label">${l}</div></button>`).join('');
+  const classes=[...data.schedule.filter(c=>c.date===t),...data.sessions.filter(c=>c.date===t).map(c=>({...c,taught:true}))].sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+  $('dToday').innerHTML=classes.map(c=>line(`${esc(nameOf(c.studentId))}<small>${esc(c.time||'--:--')} • ${esc(c.topics||'No subject')}</small>`,c.taught?'✓ Done':c.status||'Pending',`data-day="${t}"`)).join('')||empty('No classes today.');
+  $('dDue').innerHTML=d.owing.slice(0,5).map(dueLine).join('')||empty('All fees are paid. 🎉');
+  const recent=[...data.payments.map(x=>({date:x.date,u:x.u||0,html:payLine(x)})),
+    ...data.marks.map(k=>({date:k.date,u:k.u||0,html:line(`${esc(k.who)}<small>${k.date} • ${esc(k.title)}</small>`,`${k.got}/${k.total}`,prof(k.studentId))}))];
+  $('dRecent').innerHTML=recent.sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u).slice(0,6).map(x=>x.html).join('')||empty('Payments and exam results will show here.');
+}
+function detail(title,html){$('dTitle').textContent=title;$('dBody').innerHTML=html||empty('Nothing to show yet.');$('detailBox').showModal();}
+const goTab=t=>document.querySelector(`[data-tab=${t}]`).click();
+document.addEventListener('click',e=>{
+  if(e.target.closest('#detailBox [data-act=info]')) $('detailBox').close();
+  const st=e.target.closest('[data-stat]'), go=e.target.closest('[data-go]'), day=e.target.closest('[data-day]');
+  if(st){
+    const d=info(), k=st.dataset.stat;
+    if(k==='income') detail('Income this month',d.pays.map(payLine).join(''));
+    if(k==='due') detail('Unpaid fees',d.owing.map(dueLine).join(''));
+    if(k==='classes') detail('Classes this month',d.done.map(c=>line(`${esc(nameOf(c.studentId))}<small>${c.date} ${esc(c.time||'')}</small>`,esc(c.topics||''),prof(c.studentId))).join(''));
+    if(k==='students') detail('Students',d.people.map(({s,p})=>line(esc(p.name),s.type==='batch'?esc(s.name):'',prof(s.id))).join(''));
+  }
+  if(day){selected=day.dataset.day;view=new Date(selected+'T00:00');view.setDate(1);render();goTab('calendar');$('dayTitle').scrollIntoView({behavior:'smooth'});}
+  if(go){
+    const k=go.dataset.go;
+    if(k==='student'){goTab('students');$('sName').focus();}
+    if(k==='class'){selected=today();render();goTab('calendar');const f=$('classForm').closest('details');f.open=true;f.scrollIntoView({behavior:'smooth'});}
+    if(k==='pay') goTab('fees');
+    if(k==='exam') detail('Choose a student',data.students.filter(s=>!s.archived).map(s=>line(esc(s.name),'›',prof(s.id))).join(''));
+  }
+});
 function wa(s,p,text){
   let num=String((s.type==='batch'?p?.phone:s.phone)||'').replace(/\D/g,'');if(num.startsWith('0')) num='88'+num;
   window.open('https://wa.me/'+num+'?text='+encodeURIComponent(text),'_blank');
@@ -919,6 +982,7 @@ $('feeMonth').addEventListener('change',countUp);
 function slide(cls){const c=$('cal');c.classList.remove('left','right');void c.offsetWidth;c.classList.add(cls);}
 $('prev').addEventListener('click',()=>slide('right'));$('next').addEventListener('click',()=>slide('left'));
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-tab=home]')) countUp();
   if(e.target.closest('[data-tab=fees]')){$('bars').dataset.k='';extras();countUp();}
   const b=e.target.closest('.btn');if(!b) return;
   const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='ripple';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.append(s);setTimeout(()=>s.remove(),500);
@@ -989,6 +1053,7 @@ function applyTheme(){
   $('swatches').innerHTML=Object.entries(THEMES).map(([n,c])=>`<button class="swatch ${n===name?'on':''}" style="background:${c[0]}" aria-label="${n}" data-theme-name="${n}"></button>`).join('');
 }
 function extras(){
+  dash();
   $('todayList').innerHTML=upcoming().filter(c=>c.date===today()).map(c=>classRow(c)).join('')||empty('No class waiting today. 🎉');
   const live=data.schedule.find(c=>c.id===data.live?.cid);
   $('liveCard').hidden=!live;
