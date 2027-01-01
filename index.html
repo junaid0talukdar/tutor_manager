@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tuition Tracker - Manage Your Teaching</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--gray-100);
+            color: var(--gray-800);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 24px 0;
+            margin-bottom: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        header p {
+            text-align: center;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card .value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-card .label {
+            font-size: 0.875rem;
+            color: var(--gray-500);
+            margin-top: 4px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: white;
+            border: 2px solid var(--gray-200);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--gray-600);
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 16px;
+            color: var(--gray-800);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: var(--gray-700);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid var(--gray-200);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 8px 12px;
+            font-size: 0.875rem;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.875rem;
+        }
+
+        .student-list {
+            list-style: none;
+        }
+
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+
+        .student-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .student-info h3 {
+            font-size: 1.1rem;
+            color: var(--gray-800);
+        }
+
+        .student-info p {
+            font-size: 0.875rem;
+            color: var(--gray-500);
+            margin-top: 4px;
+        }
+
+        .student-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-batch {
+            background: var(--primary);
+            color: white;
+        }
+
+        .badge-individual {
+            background: var(--success);
+            color: white;
+        }
+
+        .session-item {
+            padding: 14px;
+            border-left: 4px solid var(--primary);
+            background: var(--gray-50);
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 12px;
+        }
+
+        .session-item.future {
+            border-left-color: var(--warning);
+            background: #fffbeb;
+        }
+
+        .session-item.paid {
+            border-left-color: var(--success);
+        }
+
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .session-date {
+            font-weight: 600;
+            color: var(--gray-800);
+        }
+
+        .session-type {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+        }
+
+        .session-details {
+            font-size: 0.875rem;
+            color: var(--gray-600);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray-500);
+        }
+
+        .empty-state p {
+            margin-top: 8px;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.25rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray-500);
+        }
+
+        .total-earnings {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        .data-controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--gray-800);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 8px;
+            display: none;
+            z-index: 2000;
+        }
+
+        .notification.show {
+            display: block;
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+    
+        .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+        .cal small{color:var(--gray-500);font-weight:600}
+        .day{border:1px solid var(--gray-200);background:white;border-radius:8px;min-height:48px;cursor:pointer;font:inherit}
+        .day.today{border:2px solid var(--primary);font-weight:700}
+        .day.sel{background:#dbeafe}
+        .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 1px;background:var(--warning)}
+        .dot.done{background:var(--success)}
+        .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+        .btn-sm{margin:0}
+        @media(max-width:600px){.container{padding:12px}.student-item{flex-direction:column;align-items:flex-start;gap:8px}.card{padding:14px}}
+        dialog{margin:auto;border:0;border-radius:12px;padding:20px;width:min(92vw,400px)}
+        dialog::backdrop{background:rgba(0,0,0,.5)}
+        .member{display:flex;gap:8px;margin-bottom:8px}
+        .dot.pay{background:var(--primary)}
+        .payer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--gray-200)}
+
+        :root{--card:#fff;--soft:#eff6ff}
+        body{background:linear-gradient(180deg,var(--soft),var(--gray-100) 340px) fixed;font-family:'Hind Siliguri',system-ui,sans-serif}
+        .card,.stat-card,.tab-btn,.day,dialog,nav.tabs{background:var(--card);color:var(--gray-800)}
+        .card,.stat-card{border-radius:18px;border:1px solid var(--gray-200);box-shadow:0 8px 24px rgba(0,0,0,.06)}
+        header{border-radius:22px;position:relative;overflow:hidden}
+        header::after{content:'';position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.12);right:-70px;top:-90px;animation:float 7s ease-in-out infinite alternate}
+        input,select,textarea{background:var(--card);color:var(--gray-800)}
+        .btn{border-radius:12px}.btn:active,.day:active,.tab-btn:active{transform:scale(.94)}
+        .tab-btn.active{background:var(--primary);color:#fff}
+        .day{transition:transform .15s,background .2s}.day.sel{background:var(--soft);border-color:var(--primary)}
+        .session-item.future{background:var(--gray-50)}
+        dialog{color:var(--gray-800)}dialog[open]{animation:pop .25s ease-out}
+        header{animation:pop .5s ease-out}.stat-card{animation:rise .5s ease-out both}
+        .stat-card:nth-child(2){animation-delay:.07s}.stat-card:nth-child(3){animation-delay:.14s}.stat-card:nth-child(4){animation-delay:.21s}
+        .tab-content.active>.card{animation:rise .4s ease-out both}
+        .tab-content.active>.card:nth-child(2){animation-delay:.08s}.tab-content.active>.card:nth-child(n+3){animation-delay:.16s}
+        .notification.show{animation:rise .3s ease-out}
+        @keyframes rise{from{opacity:0;transform:translateY(16px)}}
+        @keyframes pop{from{opacity:0;transform:scale(.92)}}
+        @keyframes float{to{transform:translate(-40px,50px) scale(1.25)}}
+        @keyframes grow{from{height:0}}
+        .swatches{display:flex;gap:12px;flex-wrap:wrap}
+        .swatch{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);cursor:pointer}
+        .swatch.on{box-shadow:0 0 0 3px var(--gray-800)}
+        .bars{display:flex;gap:8px;align-items:flex-end;height:160px}
+        .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.72rem}
+        .bar i{display:block;width:100%;background:var(--primary);border-radius:8px 8px 0 0;animation:grow .6s ease-out}
+        :root[data-mode=dark]{--card:#1c2431;--soft:#1e293b;--gray-50:#222c3b;--gray-100:#0f141c;--gray-200:#334155;--gray-300:#475569;--gray-500:#9ca8ba;--gray-600:#b6c0cf;--gray-700:#d3dae4;--gray-800:#eef2f7;color-scheme:dark}
+        :root[data-mode=dark] .notification{background:#16a34a;color:#fff}
+        @media(max-width:700px){
+          body{padding-bottom:90px}
+          nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:100;flex-wrap:nowrap;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--gray-200)}
+          nav.tabs .tab-btn{flex:1;padding:10px 2px;border:0;font-size:.8rem}
+          .notification{bottom:90px}
+        }
+        @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+        #lockScreen{position:fixed;inset:0;z-index:999;background:var(--gray-100);display:flex;align-items:center;justify-content:center;padding:20px}
+        #lockScreen[hidden]{display:none}
+
+        :root{--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.75)}
+        :root[data-mode=dark]{--glass:rgba(30,41,59,.5);--edge:rgba(255,255,255,.12)}
+        body{background:var(--gray-100);font-family:-apple-system,BlinkMacSystemFont,'Hind Siliguri',system-ui,sans-serif}
+        .ambient{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+        .ambient i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.5;background:radial-gradient(circle,var(--c) 0,transparent 65%);animation:drift 18s ease-in-out infinite alternate}
+        .ambient i:nth-child(1){--c:var(--primary);top:-30vmax;left:-30vmax}
+        .ambient i:nth-child(2){--c:#22d3ee;top:25%;right:-45vmax;animation-duration:23s}
+        .ambient i:nth-child(3){--c:#f472b6;bottom:-40vmax;left:-15vmax;animation-duration:29s}
+        @keyframes drift{to{transform:translate(18vmax,12vmax) scale(1.2)}}
+        .card,.stat-card,dialog,nav.tabs,.tab-btn,.day{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+        .card,.stat-card{border-radius:26px;box-shadow:0 8px 32px rgba(15,23,42,.08),inset 0 1px 0 var(--edge)}
+        .day{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:14px}.day.sel{background:var(--primary);color:#fff}
+        .tab-btn{-webkit-backdrop-filter:none;backdrop-filter:none}.tab-btn.active{background:var(--primary)}
+        input,select,textarea{background:var(--glass);border-radius:14px}
+        .session-item,.student-item{background:var(--glass);border-radius:16px}
+        .btn{border-radius:999px}
+        header{background:none;box-shadow:none;color:var(--gray-800);padding:8px 4px;margin-bottom:12px;text-align:left}
+        header::after{display:none}
+        .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+        .stat-card{padding:10px 4px}.stat-card .value{font-size:1.15rem}.stat-card .label{font-size:.7rem}
+        summary{cursor:pointer;font-weight:700;font-size:1.05rem}details[open] summary{margin-bottom:14px}
+        @media(max-width:700px){nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:30px}nav.tabs .tab-btn{border-radius:24px}}
+        @media(prefers-reduced-motion:reduce){.ambient i{animation:none}}
+    </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="icon" href="app-icon-192.png">
+<link rel="apple-touch-icon" href="app-icon-full-512.png">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="container">
+<header><h1>📚 Tuition Tracker</h1></header>
+<div class="stats-grid" id="stats"></div>
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="calendar">Calendar</button>
+  <button class="tab-btn" data-tab="students">Students</button>
+  <button class="tab-btn" data-tab="fees">Monthly Fees</button>
+  <button class="tab-btn" data-tab="settings">Settings</button>
+</nav>
+
+<div class="tab-content active" id="calendar-tab">
+  <div class="card" id="liveCard" hidden></div>
+  <div class="card"><h2>Today</h2><div id="todayList"></div></div>
+  <div class="card">
+    <div class="cal-head"><button class="btn btn-sm btn-primary" id="prev" aria-label="Previous month">‹</button><h2 id="calTitle" style="margin:0"></h2><button class="btn btn-sm btn-primary" id="next" aria-label="Next month">›</button></div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <div class="card"><h2 id="dayTitle"></h2><div id="dayList"></div></div>
+  <details class="card"><summary>＋ Add class on this date</summary>
+    <form id="classForm">
+      <div class="form-group"><label>Student/Batch</label><select id="cStudent" required></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Time</label><input type="time" id="cTime" required></div>
+        <div class="form-group"><label>Repeat weekly</label><select id="cRepeat"><option value="1">No</option><option value="4">4 weeks</option><option value="8">8 weeks</option><option value="12">12 weeks</option></select></div>
+      </div>
+      <div class="form-group"><label>Topic (optional)</label><input id="cTopic"></div>
+      <button class="btn btn-primary">Add class</button>
+    </form>
+  </details>
+  <details class="card"><summary>Upcoming classes</summary><div id="upcoming"></div></details>
+</div>
+
+<div class="tab-content" id="students-tab">
+  <div class="card"><h2 id="formTitle">Add student/batch</h2>
+    <form id="studentForm">
+      <div class="form-row">
+        <div class="form-group"><label>Type</label><select id="sType"><option value="individual">Individual</option><option value="batch">Batch</option></select></div>
+        <div class="form-group"><label>Name / Batch title</label><input id="sName" required></div>
+      </div>
+      <div class="form-group" id="memberBox" hidden><label>Batch students</label><div id="members"></div><button type="button" class="btn btn-sm btn-success" id="addMember">+ Add student</button></div>
+      <div class="form-row">
+        <div class="form-group"><label id="feeLabel">Fee per Month (৳)</label><input type="number" min="0" id="sFee" required></div>
+        <div class="form-group"><label>Fee starts from</label><input type="month" id="sStart" required></div>
+      </div>
+      <div class="form-group" id="phoneBox"><label>Guardian phone (for WhatsApp)</label><input type="tel" id="sPhone" placeholder="01XXXXXXXXX"></div>
+      <div class="form-group"><label>Notes</label><textarea id="sNotes" rows="2"></textarea></div>
+      <button class="btn btn-primary">Save</button>
+    </form>
+  </div>
+  <div class="card"><h2>Your students</h2><div class="form-group"><input type="search" id="search" placeholder="Search by name" aria-label="Search students"></div><div id="studentList"></div></div>
+</div>
+
+<div class="tab-content" id="fees-tab">
+  <div class="card"><h2>Monthly fees</h2>
+    <div class="form-group"><label>Month</label><input type="month" id="feeMonth"></div>
+    <div id="feeList"></div>
+  </div>
+  <div class="card"><h2>Income, last 6 months</h2><div class="bars" id="bars"></div></div>
+  <div class="card"><h2>Payment history</h2><div id="payList"></div></div>
+</div>
+
+<div class="tab-content" id="settings-tab">
+  <div class="card"><h2>Theme</h2><div class="swatches" id="swatches"></div>
+    <div class="row"><button class="btn btn-primary" id="mode">Dark / Light</button></div>
+  </div>
+  <div class="card"><h2>Reminders</h2>
+    <div class="form-group"><label>Remind me before class</label><select id="remind"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="1440">1 day</option></select></div>
+    <button class="btn btn-primary" id="enable">Turn on notifications</button>
+    <button class="btn btn-success" id="icsAll">Add all classes to phone calendar</button>
+    <p class="session-type" style="margin-top:8px">Browser notifications work only while this app is open. For a reminder when it is closed, add the class to your phone calendar.</p>
+  </div>
+  <div class="card"><h2>Report (PDF or image)</h2>
+    <div class="form-row">
+      <div class="form-group"><label>Report for</label><select id="rType"><option value="month">One month</option><option value="year">One year</option></select></div>
+      <div class="form-group"><label>Month (for a year report, any month of that year)</label><input type="month" id="rMonth"></div>
+    </div>
+    <div class="row"><button class="btn btn-primary" id="rPdf">Download PDF</button><button class="btn btn-success" id="rImg">Download image</button></div>
+  </div>
+  <div class="card"><h2>Sync between devices</h2>
+    <p class="session-type" id="syncState"></p>
+    <div class="form-group"><label>GitHub token (only "gist" permission)</label><input type="password" id="token" autocomplete="off"></div>
+    <div class="row"><button class="btn btn-primary" id="connect">Connect</button><button class="btn btn-success" id="syncNow">Sync now</button><button class="btn btn-danger" id="disconnect">Disconnect</button></div>
+  </div>
+  <div class="card"><h2>View-only link</h2>
+    <p class="session-type">Shows only tuition names, dates, times and topics. No fees or phone numbers, and nothing can be edited. Needs sync to be connected.</p>
+    <div class="row"><button class="btn btn-primary" id="share">Send view link</button><button class="btn btn-danger" id="unshare">Stop sharing</button></div>
+  </div>
+  <div class="card"><h2>PIN lock</h2>
+    <div class="form-group"><input type="password" inputmode="numeric" id="newPin" placeholder="New PIN (4 to 8 digits)"></div>
+    <div class="row"><button class="btn btn-primary" id="pinSet">Set PIN</button><button class="btn btn-danger" id="pinOff">Turn off</button></div>
+  </div>
+  <div class="card"><h2>Backup</h2>
+    <div class="data-controls">
+      <button class="btn btn-primary" id="export">Export data</button>
+      <button class="btn btn-success" onclick="importFile.click()">Import data</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <button class="btn btn-danger" id="clear">Clear all data</button>
+    </div>
+  </div>
+</div>
+</div>
+<dialog id="payBox"><form id="payForm">
+  <h2 id="payTitle"></h2>
+  <div class="form-group"><label>Amount (৳)</label><input type="number" id="pAmount" min="1" required></div>
+  <div class="form-group"><label>Payment date</label><input type="date" id="pDate" required></div>
+  <div class="form-group"><label>Fee for which month</label><input type="month" id="pMonth" required></div>
+  <div class="row"><button class="btn btn-success">Save payment</button><button type="button" class="btn btn-danger" onclick="payBox.close()">Cancel</button></div>
+</form></dialog>
+<dialog id="infoBox">
+  <h2 id="infoTitle"></h2>
+  <div class="form-group"><label>Month</label><input type="month" id="infoMonth"></div>
+  <div id="infoBody"></div>
+  <h3>Add exam mark</h3>
+  <form id="markForm">
+    <div class="form-group"><select id="mWho" aria-label="Student"></select></div>
+    <div class="form-group"><input id="mTitle" placeholder="Exam name" required></div>
+    <div class="form-row"><div class="form-group"><input type="number" step="any" min="0" id="mGot" placeholder="Marks got" required></div><div class="form-group"><input type="number" step="any" min="1" id="mTotal" placeholder="Out of" required></div></div>
+    <button class="btn btn-success">Save mark</button>
+  </form>
+  <div class="row"><button type="button" class="btn btn-primary" onclick="infoBox.close()">Close</button></div>
+</dialog>
+<dialog id="sendBox">
+  <h2>Class added ✅</h2><p id="sendText" style="white-space:pre-line"></p>
+  <div class="row"><button type="button" class="btn btn-success" id="sendNow">Send on WhatsApp</button><button type="button" class="btn btn-primary" onclick="sendBox.close()">Not now</button></div>
+</dialog>
+<dialog id="recBox"><form id="recForm">
+  <h2 id="recTitle"></h2>
+  <div class="form-group"><label>What you taught</label><input id="rTopic"></div>
+  <div class="form-group"><label>Homework</label><textarea id="rHome" rows="2"></textarea></div>
+  <div class="form-group" id="attBox"></div>
+  <div class="row"><button class="btn btn-success">Save</button><button type="button" class="btn btn-primary" onclick="recBox.close()">Skip</button></div>
+</form></dialog>
+<div id="lockScreen" hidden><div class="card"><h2>🔒 Enter PIN</h2><input type="password" inputmode="numeric" id="pinIn"><div class="row"><button class="btn btn-primary" id="unlock">Unlock</button></div></div></div>
+<div class="notification" id="note" role="status"></div>
+<script>
+const KEY='tuitionTrackerData', $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date()), thisMonth=()=>today().slice(0,7);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>'৳'+Number(n||0).toLocaleString();
+const empty=t=>`<div class="empty-state">${t}</div>`;
+const btn=(act,id,text,cls='primary')=>`<button class="btn btn-sm btn-${cls}" data-act="${act}" data-id="${esc(id)}">${text}</button>`;
+
+// Old per-class data -> monthly data (old copy is kept as a backup)
+function migrate(d){
+  d=Object.assign({students:[],sessions:[],schedule:[],payments:[],marks:[],remind:30},d);
+  d.students.forEach(s=>{
+    if(s.type==='batch'&&!s.members){
+      s.members=(s.batchStudents||[]).map(name=>({id:uid(),name,start:s.start||thisMonth()})); s.check=true;
+    }
+    if(s.fees) return;
+    const est=(s.feePerClass||0)*(s.classesPerWeek||0)*4;
+    s.fees=[{from:thisMonth(),amount:est}]; s.start=thisMonth(); s.check=true;
+  });
+  d.payments.forEach(p=>p.month=p.month||p.date.slice(0,7));
+  return d;
+}
+let data, editing=null, view=new Date(), selected=today();
+view.setDate(1);
+const raw=localStorage.getItem(KEY);
+if(raw && !raw.includes('"fees"')) localStorage.setItem(KEY+'_v1_backup',raw);
+if(raw && !raw.includes('"members"')) localStorage.setItem(KEY+'_v2_backup',raw);
+data=migrate(raw?JSON.parse(raw):{});
+
+const student=id=>data.students.find(s=>s.id===id);
+const nameOf=id=>student(id)?.name||'Unknown';
+const feeFor=(s,m)=>m<s.start?0:([...s.fees].sort((a,b)=>a.from.localeCompare(b.from)).filter(f=>f.from<=m).pop()||s.fees[0]).amount;
+// A "payer" is one batch member, or the individual student
+const payers=s=>s.type==='batch'?(s.members||[]):[{id:'',name:s.name,start:s.start}];
+const paidFor=(s,p,m)=>data.payments.filter(x=>x.studentId===s.id&&x.month===m&&(s.type!=='batch'||x.memberId===p.id)).reduce((t,x)=>t+x.amount,0);
+const owes=(s,p,m)=>m<p.start?0:Math.max(0,feeFor(s,m)-paidFor(s,p,m));
+function totalDue(s){
+  let due=0, d=new Date(s.start+'-01T00:00');
+  while(ymd(d).slice(0,7)<=thisMonth()){
+    const m=ymd(d).slice(0,7);
+    let sum=payers(s).reduce((t,p)=>t+owes(s,p,m),0);
+    if(s.type==='batch') sum-=data.payments.filter(x=>x.studentId===s.id&&x.month===m&&!x.memberId).reduce((t,x)=>t+x.amount,0); // old payments with no name
+    due+=Math.max(0,sum); d.setMonth(d.getMonth()+1);
+  }
+  return due;
+}
+const payName=p=>nameOf(p.studentId)+(p.memberName?' – '+p.memberName:'');
+function toast(t){const n=$('note');n.textContent=t;n.className='notification show success';setTimeout(()=>n.className='notification',3000);}
+const LISTS=['students','sessions','schedule','payments','marks'];
+const bare=x=>JSON.stringify({...x,u:0,notified:0});
+// Note what changed or was deleted, so that devices can be merged safely
+function stamp_changes(){
+  const prev=JSON.parse(localStorage.getItem(KEY)||'{}'), now=Date.now();
+  data.deleted=data.deleted||{};
+  LISTS.forEach(k=>{
+    const old=new Map((prev[k]||[]).map(x=>[x.id,x]));
+    data[k].forEach(x=>{const o=old.get(x.id);if(!o||bare(o)!==bare(x)) x.u=now;else x.u=o.u;old.delete(x.id);});
+    old.forEach((_,id)=>data.deleted[k+':'+id]=now);
+  });
+}
+function save(){stamp_changes();localStorage.setItem(KEY,JSON.stringify(data));render();queueSync();}
+const sortKey=c=>c.date+(c.time||'');
+const upcoming=()=>data.schedule.filter(c=>c.date>=today()).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+
+function classRow(c,done){
+  return `<div class="session-item ${done?'paid':'future'}"><b>${esc(nameOf(c.studentId))}</b><div class="session-details">${c.date} ${esc(c.time||'')} ${c.topics?'• '+esc(c.topics):''}${c.homework?'<br>📝 '+esc(c.homework):''}</div><div class="row">${
+    done?btn('record',c.id,'Homework / Attendance')+btn('delDone',c.id,'Delete','danger'):(c.date===today()?btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start tuition'):'')+btn('done',c.id,'Mark taught','success')+btn('waClass',c.id,'WhatsApp','success')+btn('gcal',c.id,'Google Calendar')+btn('ics',c.id,'Phone reminder')+btn('delPlan',c.id,'Remove','danger')}</div></div>`;
+}
+function render(){
+  const month=thisMonth();
+  $('stats').innerHTML=[[data.students.length,'Students/Batches'],
+    [data.sessions.filter(s=>s.date.startsWith(month)).length,'Taught this month'],
+    [upcoming().length,'Upcoming'],
+    [money(data.students.reduce((t,s)=>t+totalDue(s),0)),'Fees due']]
+    .map(([v,l])=>`<div class="stat-card"><div class="value">${v}</div><div class="label">${l}</div></div>`).join('');
+
+  const y=view.getFullYear(), m=view.getMonth();
+  $('calTitle').textContent=view.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  let cells=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(d=>`<small>${d}</small>`).join('');
+  cells+='<span></span>'.repeat((view.getDay()+1)%7);
+  for(let i=1;i<=new Date(y,m+1,0).getDate();i++){
+    const d=ymd(new Date(y,m,i));
+    const dots=(data.schedule.some(c=>c.date===d)?'<span class="dot"></span>':'')+(data.sessions.some(c=>c.date===d)?'<span class="dot done"></span>':'')+(data.payments.some(p=>p.date===d)?'<span class="dot pay"></span>':'');
+    cells+=`<button class="day ${d===today()?'today':''} ${d===selected?'sel':''}" data-act="day" data-id="${d}">${i}<br>${dots}</button>`;
+  }
+  $('cal').innerHTML=cells;
+  $('dayTitle').textContent=new Date(selected+'T00:00').toDateString();
+  $('dayList').innerHTML=data.schedule.filter(c=>c.date===selected).map(c=>classRow(c)).join('')+data.sessions.filter(c=>c.date===selected).map(c=>classRow(c,true)).join('')+data.payments.filter(p=>p.date===selected).map(p=>`<div class="session-item paid"><b>${esc(payName(p))}</b><div class="session-details">Paid ${money(p.amount)} for ${p.month}</div></div>`).join('')||empty('Nothing on this day.');
+  $('upcoming').innerHTML=upcoming().slice(0,10).map(c=>classRow(c)).join('')||empty('No upcoming classes.');
+
+  const chosen=$('cStudent').value;
+  $('cStudent').innerHTML=data.students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')||'<option value="">Add a student first</option>';
+  if(student(chosen)) $('cStudent').value=chosen;
+
+  $('studentList').innerHTML=data.students.map(s=>`<div class="student-item"><div class="student-info"><h3>${esc(s.name)}</h3><p>${money(feeFor(s,month<s.start?s.start:month))}/month${s.type==='batch'?' per student':''} • due ${money(totalDue(s))}</p>${s.members?.length?`<p>${s.members.map(x=>esc(x.name)).join('<br>')}</p>`:''}${s.check?`<p style="color:var(--danger)">Press Edit, check the fee${s.type==='batch'?' (it is now per student)':''}, then Save.</p>`:''}</div><div class="student-actions">${btn('info',s.id,'Details','success')}${btn('edit',s.id,'Edit')}${btn('delStudent',s.id,'Delete','danger')}</div></div>`).join('')||empty('No students yet.');
+
+  const fm=$('feeMonth').value||month;
+  $('feeList').innerHTML=data.students.filter(s=>s.start<=fm).map(s=>{
+    const rows=payers(s).filter(p=>p.start<=fm).map(p=>{
+      const paid=paidFor(s,p,fm), due=owes(s,p,fm);
+      const dates=data.payments.filter(x=>x.studentId===s.id&&x.month===fm&&(s.type!=='batch'||x.memberId===p.id)).map(x=>x.date).join(', ');
+      return `<div class="payer"><div><b>${esc(p.name)}</b><div class="session-details">${due?'Due '+money(due):'✓ Paid'}${paid?` • Got ${money(paid)} on ${dates}`:''}</div></div><button class="btn btn-sm btn-success" data-act="pay" data-id="${esc(s.id)}" data-member="${esc(p.id)}">Add payment</button>${due?`<button class="btn btn-sm btn-primary" data-act="wa" data-id="${esc(s.id)}" data-member="${esc(p.id)}">WhatsApp</button>`:''}</div>`;
+    }).join('');
+    return `<div class="card"><h2>${esc(s.name)}</h2>${rows||empty('Add students to this batch (Students tab → Edit).')}</div>`;
+  }).join('')||empty('No fees for this month.');
+  $('payList').innerHTML=[...data.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="session-item paid"><b>${esc(payName(p))}</b> ${money(p.amount)}<div class="session-details">For ${p.month}, received ${p.date}</div>${btn('delPay',p.id,'Delete','danger')}</div>`).join('')||empty('No payments yet.');
+  $('remind').value=data.remind;
+  extras();
+}
+
+// Calendar export (with alarm)
+const stamp=d=>ymd(d).replace(/-/g,'')+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+const times=c=>{const a=new Date(`${c.date}T${c.time||'09:00'}`);return [a,new Date(+a+3600000)];};
+const icsText=s=>String(s).replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,'\\n');
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+function ics(list){
+  if(!list.length) return toast('No upcoming classes to add.');
+  const ev=list.map(c=>{const [a,b]=times(c),t=icsText('Tuition: '+nameOf(c.studentId));
+    return ['BEGIN:VEVENT',`UID:${c.id}@tutor`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g,'')}`,`DTSTART:${stamp(a)}`,`DTEND:${stamp(b)}`,`SUMMARY:${t}`,`DESCRIPTION:${icsText(c.topics||'')}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t}`,`TRIGGER:-PT${data.remind}M`,'END:VALARM','END:VEVENT'].join('\r\n');});
+  download('tuition-classes.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tuition Tracker//EN',...ev,'END:VCALENDAR'].join('\r\n'),'text/calendar');
+}
+
+// In-app reminders
+async function checkReminders(){
+  if(!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator)) return;
+  const reg=await navigator.serviceWorker.ready;
+  for(const c of upcoming()){
+    const mins=(times(c)[0]-Date.now())/60000;
+    if(c.time&&mins>0&&mins<=data.remind&&c.notified!==data.remind){
+      await reg.showNotification('Class reminder: '+nameOf(c.studentId),{body:`${c.date} at ${c.time}`,tag:c.id});
+      c.notified=data.remind; save();
+    }
+  }
+}
+
+document.addEventListener('click',e=>{
+  const tab=e.target.closest('.tab-btn');
+  if(tab){document.querySelectorAll('.tab-btn,.tab-content').forEach(x=>x.classList.remove('active'));tab.classList.add('active');$(tab.dataset.tab+'-tab').classList.add('active');return;}
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const {act,id}=b.dataset, plan=data.schedule.find(c=>c.id===id);
+  if(act==='day'){selected=id;render();}
+  if(act==='done'){
+    if(plan.date>today()) return toast('This class is in the future.');
+    data.sessions.push({...plan});data.schedule=data.schedule.filter(c=>c.id!==id);save();openRecord(id);
+  }
+  if(act==='ics') ics([plan]);
+  if(act==='gcal'){const [a,z]=times(plan);window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Tuition: '+nameOf(plan.studentId))+`&dates=${stamp(a)}/${stamp(z)}&details=${encodeURIComponent(plan.topics||'')}`,'_blank');}
+  const lists={delPlan:'schedule',delDone:'sessions',delPay:'payments',delMark:'marks'};
+  if(lists[act]&&confirm('Delete this?')){data[lists[act]]=data[lists[act]].filter(x=>x.id!==id);save();if(act==='delMark') showInfo();}
+  if(act==='delStudent'&&confirm('Delete this student and all their classes and payments?')){
+    data.students=data.students.filter(s=>s.id!==id);
+    ['sessions','schedule','payments','marks'].forEach(k=>data[k]=data[k].filter(x=>x.studentId!==id));
+    if(editing===id){editing=null;$('studentForm').reset();setMembers();$('sStart').value=thisMonth();$('formTitle').textContent='Add student/batch';}
+    save();
+  }
+  if(act==='wa'){
+    const s=student(id), p=payers(s).find(x=>x.id===b.dataset.member), m=$('feeMonth').value||thisMonth();
+    let num=String((s.type==='batch'?p.phone:s.phone)||'').replace(/\D/g,'');
+    if(!num) return toast('Add a phone number first (Students → Edit).');
+    if(num.startsWith('0')) num='88'+num;
+    const label=new Date(m+'-01T00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    window.open('https://wa.me/'+num+'?text='+encodeURIComponent(`আসসালামু আলাইকুম। ${p.name}-এর ${label} মাসের টিউশন ফি বাকি আছে। ধন্যবাদ।`),'_blank');
+  }
+  if(act==='start'){data.live={cid:id,since:Date.now(),u:Date.now()};save();toast('Status: in tuition.');}
+  if(act==='finish'){
+    const c=data.schedule.find(x=>x.id===data.live.cid);
+    if(c){data.sessions.push({...c,date:ymd(new Date(data.live.since))});data.schedule=data.schedule.filter(x=>x.id!==c.id);}
+    data.live={cid:'',u:Date.now()};save();toast('Marked as taught.');if(c) openRecord(c.id);
+  }
+  if(act==='record') openRecord(id);
+  if(act==='waMark') sendMark(id);
+  if(act==='waClass') sendClass([plan]);
+  if(act==='info'){infoId=id;$('infoMonth').value=thisMonth();$('mWho').innerHTML=payers(student(id)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('markForm').reset();showInfo();$('infoBox').showModal();}
+  if(act==='edit'){
+    const s=student(id);editing=id;$('formTitle').textContent='Edit '+s.name;
+    $('sType').value=s.type;$('sName').value=s.name;setMembers(s.members);$('sPhone').value=s.phone||'';
+    $('sFee').value=feeFor(s,s.start>thisMonth()?s.start:thisMonth());$('sStart').value=s.start;$('sNotes').value=s.notes||'';
+    $('studentForm').scrollIntoView({behavior:'smooth'});
+  }
+  if(act==='pay'){
+    const s=student(id), p=payers(s).find(x=>x.id===b.dataset.member), m=$('feeMonth').value||thisMonth();
+    paying={studentId:id,memberId:p.id||undefined,memberName:p.id?p.name:undefined};
+    $('payTitle').textContent=p.name; $('pAmount').value=owes(s,p,m)||''; $('pDate').value=today(); $('pMonth').value=m;
+    $('payBox').showModal();
+  }
+});
+let paying, infoId, recId;
+function openRecord(id){
+  const c=data.sessions.find(x=>x.id===id), s=c&&student(c.studentId);if(!s) return;
+  recId=id;$('recTitle').textContent=s.name+' • '+c.date;$('rTopic').value=c.topics||'';$('rHome').value=c.homework||'';
+  $('attBox').innerHTML=s.type==='batch'?'<label>Present</label>'+payers(s).map(x=>`<label><input type="checkbox" style="width:auto" value="${esc(x.id)}" ${(c.absent||[]).includes(x.id)?'':'checked'}> ${esc(x.name)}</label>`).join(''):'';
+  $('recBox').showModal();
+}
+$('recForm').onsubmit=e=>{
+  e.preventDefault();
+  const c=data.sessions.find(x=>x.id===recId);
+  if(c) Object.assign(c,{topics:$('rTopic').value,homework:$('rHome').value,absent:[...$('attBox').querySelectorAll('input:not(:checked)')].map(x=>x.value)});
+  $('recBox').close();save();toast('Saved.');
+};
+$('markForm').onsubmit=e=>{
+  e.preventDefault();
+  const got=Number($('mGot').value), total=Number($('mTotal').value);
+  if(got>total) return toast('Marks cannot be more than the total.');
+  data.marks.push({id:uid(),studentId:infoId,memberId:$('mWho').value,who:$('mWho').selectedOptions[0].text,title:$('mTitle').value.trim(),got,total,date:today()});
+  save();e.target.reset();showInfo();toast('Mark saved.');
+};
+function sendMark(id){
+  const k=data.marks.find(x=>x.id===id), s=student(k.studentId), p=payers(s).find(x=>x.id===k.memberId);
+  let num=String((s.type==='batch'?p?.phone:s.phone)||'').replace(/\D/g,'');if(num.startsWith('0')) num='88'+num;
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(`আসসালামু আলাইকুম। ${k.who} "${k.title}" পরীক্ষায় ${k.total}-এর মধ্যে ${k.got} পেয়েছে।`),'_blank');
+}
+// PIN lock: keeps others out of the screen on this device
+const PIN='tuitionPin';
+const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tuition'+t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function lockApp(){if(!localStorage.getItem(PIN)) return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('lockScreen').hidden=false;$('pinIn').value='';}
+$('unlock').onclick=async()=>{if(await hash($('pinIn').value)===localStorage.getItem(PIN)) $('lockScreen').hidden=true;else toast('Wrong PIN.');};
+$('pinSet').onclick=async()=>{const t=$('newPin').value;if(!/^\d{4,8}$/.test(t)) return toast('Use 4 to 8 digits.');localStorage.setItem(PIN,await hash(t));$('newPin').value='';toast('PIN is on.');};
+$('pinOff').onclick=()=>{localStorage.removeItem(PIN);toast('PIN is off.');};
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden) hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000) lockApp();});
+lockApp();
+function bnTime(t){
+  const [H,M]=t.split(':').map(Number), bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+  const part=H<4?'রাত':H<6?'ভোর':H<12?'সকাল':H<15?'দুপুর':H<18?'বিকাল':H<20?'সন্ধ্যা':'রাত';
+  return `${part} ${bn(H%12||12)}:${bn(pad(M))} ${H<12?'AM':'PM'}`;
+}
+function classMessage(list){
+  const lines=list.map(c=>{
+    const d=new Date(c.date+'T00:00').toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long'});
+    const t=c.time?bnTime(c.time):'';
+    return `📅 ${d}${t?' ⏰ '+t:''}`;
+  });
+  return `আসসালামু আলাইকুম। টিউশনের সময়সূচি:\n${lines.join('\n')}${list[0].topics?'\n📘 বিষয়: '+list[0].topics:''}`;
+}
+// Individual: opens that chat. Batch: WhatsApp asks which group to send to.
+function sendClass(list){
+  const s=student(list[0].studentId);
+  let num=s.type==='batch'?'':String(s.phone||'').replace(/\D/g,'');
+  if(num.startsWith('0')) num='88'+num;
+  if(s.type!=='batch'&&!num) toast('No phone saved, so choose the chat in WhatsApp.');
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(classMessage(list)),'_blank');
+}
+const THEMES={Blue:['#2563eb','#1d4ed8'],Purple:['#7c3aed','#5b21b6'],Green:['#059669','#047857'],Rose:['#e11d48','#9f1239'],Orange:['#ea580c','#9a3412']};
+function applyTheme(){
+  let name=localStorage.getItem('tuitionTheme');if(!THEMES[name]) name='Blue';
+  const dark=localStorage.getItem('tuitionMode')==='dark', root=document.documentElement, [a,b]=THEMES[name];
+  root.style.setProperty('--primary',a);root.style.setProperty('--primary-dark',b);
+  root.dataset.mode=dark?'dark':'light';
+  root.style.setProperty('--soft',dark?'#1e293b':`color-mix(in srgb, ${a} 12%, white)`);
+  document.querySelector('meta[name=theme-color]').content=b;
+  $('swatches').innerHTML=Object.entries(THEMES).map(([n,c])=>`<button class="swatch ${n===name?'on':''}" style="background:${c[0]}" aria-label="${n}" data-theme-name="${n}"></button>`).join('');
+}
+function extras(){
+  $('todayList').innerHTML=upcoming().filter(c=>c.date===today()).map(c=>classRow(c)).join('')||empty('No class waiting today. 🎉');
+  const live=data.schedule.find(c=>c.id===data.live?.cid);
+  $('liveCard').hidden=!live;
+  if(live) $('liveCard').innerHTML=`<h2>🟢 In tuition: ${esc(nameOf(live.studentId))}</h2><p>Started ${new Date(data.live.since).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p>${btn('finish','','Finish tuition (mark taught)','success')}`;
+  $('todayList').parentElement.hidden=!upcoming().some(c=>c.date===today());
+  const q=$('search').value.trim().toLowerCase();
+  [...$('studentList').querySelectorAll('.student-item')].forEach(el=>el.style.display=el.querySelector('.student-info').textContent.toLowerCase().includes(q)?'':'none');
+  const now=new Date(), last=[5,4,3,2,1,0].map(i=>new Date(now.getFullYear(),now.getMonth()-i,1));
+  const totals=last.map(d=>data.payments.filter(p=>p.date.startsWith(ymd(d).slice(0,7))).reduce((t,p)=>t+p.amount,0)), max=Math.max(1,...totals);
+  const html=last.map((d,i)=>`<div class="bar"><span>${totals[i]?money(totals[i]):''}</span><i style="height:${totals[i]/max*75}%"></i><span>${d.toLocaleDateString('en-US',{month:'short'})}</span></div>`).join('');
+  if($('bars').dataset.k!==totals.join()){$('bars').innerHTML=html;$('bars').dataset.k=totals.join();}
+}
+$('search').oninput=extras;
+
+$('swatches').onclick=e=>{const n=e.target.dataset.themeName;if(n){localStorage.setItem('tuitionTheme',n);applyTheme();}};
+$('mode').onclick=()=>{localStorage.setItem('tuitionMode',localStorage.getItem('tuitionMode')==='dark'?'light':'dark');applyTheme();};
+applyTheme();
+function showInfo(){
+  const s=student(infoId), m=$('infoMonth').value||thisMonth();
+  if(!s) return;
+  const all=data.sessions.filter(c=>c.studentId===s.id);
+  const list=all.filter(c=>c.date.startsWith(m)).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+  const days=new Set(list.map(c=>c.date)).size;
+  const planned=data.schedule.filter(c=>c.studentId===s.id&&c.date.startsWith(m)).length;
+  $('infoTitle').textContent=s.name;
+  $('infoBody').innerHTML=`<div class="stat-card"><div class="value">${days} days</div><div class="label">Taught this month (${list.length} classes) • ${planned} still scheduled</div></div>
+  <p><b>Total taught:</b> ${new Set(all.map(c=>c.date)).size} days</p>
+  <h3>Class dates</h3>${list.map(c=>`<div class="payer"><span>${new Date(c.date+'T00:00').toDateString()} ${esc(c.time||'')}</span><span class="session-details">${esc(c.topics||'')}</span></div>`).join('')||empty('No classes taught in this month.')}
+  <h3>Fees</h3>${payers(s).filter(x=>x.start<=m).map(x=>`<div class="payer"><b>${esc(x.name)}</b><span class="session-details">Paid ${money(paidFor(s,x,m))} • Due ${money(owes(s,x,m))}</span></div>`).join('')||empty('No fee for this month.')}
+  ${s.type==='batch'?'<h3>Attendance</h3>'+payers(s).map(x=>{const held=list.filter(c=>c.date>=x.start+'-01');return `<div class="payer"><b>${esc(x.name)}</b><span>${held.filter(c=>!(c.absent||[]).includes(x.id)).length}/${held.length}</span></div>`;}).join(''):''}
+  <h3>Homework</h3>${list.filter(c=>c.homework).map(c=>`<div class="payer"><span>${c.date}</span><span>${esc(c.homework)}</span></div>`).join('')||empty('No homework noted.')}
+  <h3>Exam marks</h3>${data.marks.filter(k=>k.studentId===s.id).sort((a,b)=>b.date.localeCompare(a.date)).map(k=>`<div class="payer"><span><b>${esc(k.who)}</b> ${esc(k.title)}: ${k.got}/${k.total}</span><span>${btn('waMark',k.id,'Send','success')}${btn('delMark',k.id,'×','danger')}</span></div>`).join('')||empty('No marks yet.')}
+  ${s.notes?`<p><b>Notes:</b> ${esc(s.notes)}</p>`:''}`;
+}
+$('infoMonth').onchange=showInfo;
+
+// Report is drawn on canvas pages, so Bangla names and ৳ print correctly
+function reportPages(){
+  const yearly=$('rType').value==='year', picked=$('rMonth').value||thisMonth();
+  const key=yearly?picked.slice(0,4):picked;
+  const months=(yearly?Array.from({length:12},(_,i)=>key+'-'+pad(i+1)):[key]);
+  const monthName=m=>new Date(m+'-01T00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const W=1240,H=1754,L=80,R=W-80, pages=[];
+  let c,y;
+  function page(){
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');pages.push(cv);
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);y=80;
+  }
+  const font=(size,bold)=>c.font=`${bold?'bold ':''}${size}px sans-serif`;
+  const room=n=>{if(y+n>H-80) page();};
+  function fit(t,w){t=String(t);if(c.measureText(t).width<=w) return t;while(t&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…';}
+  function row(cells,widths,o={}){
+    room(48);
+    if(o.bg){c.fillStyle=o.bg;c.fillRect(L,y,R-L,46);}
+    font(24,o.bold);c.fillStyle=o.color||'#1f2937';let x=L+14;
+    cells.forEach((t,i)=>{c.fillText(fit(t,widths[i]-20),x,y+31);x+=widths[i];});
+    c.fillStyle='#e5e7eb';c.fillRect(L,y+46,R-L,2);y+=48;
+  }
+  function title(t){room(200);y+=28;font(32,true);c.fillStyle='#1d4ed8';c.fillText(fit(t,R-L),L,y+30);y+=52;}
+
+  page();
+  c.fillStyle='#1d4ed8';c.fillRect(0,0,W,210);c.fillStyle='#fff';
+  font(52,true);c.fillText('Tuition Report',L,100);font(30);c.fillText(yearly?'Year '+key:monthName(key),L,155);
+  font(22);c.fillText('Created '+today(),R-230,155);y=250;
+
+  const inPeriod=d=>d.startsWith(key);
+  const classes=data.sessions.filter(s=>inPeriod(s.date)).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+  const pays=data.payments.filter(p=>inPeriod(p.month)).sort((a,b)=>a.date.localeCompare(b.date));
+  const sum=list=>list.reduce((t,p)=>t+p.amount,0);
+  function dueIn(s,m){
+    if(m>thisMonth()||m<s.start) return 0;
+    let d=payers(s).reduce((t,p)=>t+owes(s,p,m),0);
+    if(s.type==='batch') d-=sum(data.payments.filter(p=>p.studentId===s.id&&p.month===m&&!p.memberId));
+    return Math.max(0,d);
+  }
+  const totalDueIn=(s,list)=>list.reduce((t,m)=>t+dueIn(s,m),0);
+  [['Days taught',new Set(classes.map(s=>s.date)).size],['Classes',classes.length],['Fee received',money(sum(pays))],['Fee due',money(data.students.reduce((t,s)=>t+totalDueIn(s,months),0))]]
+  .forEach(([label,v],i)=>{const x=L+i*273;c.fillStyle='#eff6ff';c.fillRect(x,y,255,130);c.fillStyle='#1d4ed8';font(36,true);c.fillText(fit(v,225),x+18,y+60);c.fillStyle='#4b5563';font(22);c.fillText(label,x+18,y+100);});
+  y+=150;
+
+  if(yearly){
+    const w=[420,200,230,230];title('Month by month');
+    row(['Month','Classes','Received','Due'],w,{bold:true,bg:'#dbeafe'});
+    months.forEach(m=>row([monthName(m),classes.filter(s=>s.date.startsWith(m)).length,money(sum(pays.filter(p=>p.month===m))),money(data.students.reduce((t,s)=>t+dueIn(s,m),0))],w));
+  }
+  data.students.forEach(s=>{
+    const mine=classes.filter(x=>x.studentId===s.id), got=pays.filter(p=>p.studentId===s.id);
+    if(!mine.length&&!got.length&&!totalDueIn(s,months)) return;
+    title(s.name+(s.type==='batch'?' (Batch)':''));
+    row([`Days taught: ${new Set(mine.map(x=>x.date)).size}   Classes: ${mine.length}   Received: ${money(sum(got))}   Due: ${money(totalDueIn(s,months))}`],[1080],{bold:true,bg:'#f3f4f6'});
+    if(s.type==='batch'){
+      const w=[540,270,270];row(['Student','Received','Due'],w,{bold:true});
+      payers(s).forEach(x=>row([x.name,money(sum(got.filter(p=>p.memberId===x.id))),money(months.filter(m=>m<=thisMonth()).reduce((t,m)=>t+owes(s,x,m),0))],w));
+    }
+    if(mine.length){
+      const w=[300,150,630];row(['Class date','Time','Topic'],w,{bold:true,bg:'#dbeafe'});
+      mine.forEach(x=>row([new Date(x.date+'T00:00').toDateString(),x.time||'-',x.topics||'-'],w));
+    }
+    if(got.length){
+      const w=[250,340,270,220];row(['Paid on','Name','For month','Amount'],w,{bold:true,bg:'#dcfce7'});
+      got.forEach(p=>row([p.date,p.memberName||s.name,monthName(p.month),money(p.amount)],w));
+    }
+  });
+  pages.forEach((cv,i)=>{const g=cv.getContext('2d');g.fillStyle='#6b7280';g.font='20px sans-serif';g.fillText(`Page ${i+1} of ${pages.length}`,R-130,H-35);});
+  return {pages,name:'tuition-report-'+key};
+}
+// Small PDF writer: one JPEG per A4 page
+function makePdf(pages){
+  const parts=[],offs=[];let len=0;
+  const add=x=>{const b=typeof x==='string'?new TextEncoder().encode(x):x;parts.push(b);len+=b.length;};
+  const obj=(n,body,bin)=>{offs[n]=len;add(`${n} 0 obj\n${body}\n`);if(bin){add('stream\n');add(bin);add('\nendstream\n');}add('endobj\n');};
+  add('%PDF-1.4\n');
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
+  pages.forEach((cv,i)=>{
+    const n=3+i*3, jpg=Uint8Array.from(atob(cv.toDataURL('image/jpeg',0.92).split(',')[1]),ch=>ch.charCodeAt(0)), draw='q 595 0 0 842 0 0 cm /I Do Q';
+    obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);
+    obj(n+1,`<</Length ${draw.length}>>`,draw);
+    obj(n+2,`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`,jpg);
+  });
+  const xref=len,count=3+pages.length*3;
+  add(`xref\n0 ${count}\n0000000000 65535 f \n`+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${count}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$('rPdf').onclick=()=>{const r=reportPages();saveBlob(r.name+'.pdf',makePdf(r.pages));};
+$('rImg').onclick=()=>{
+  const r=reportPages();
+  if(r.pages.length>8) return toast('This report is too long for one image. Use PDF.');
+  const all=document.createElement('canvas');all.width=r.pages[0].width;all.height=r.pages[0].height*r.pages.length;
+  r.pages.forEach((cv,i)=>all.getContext('2d').drawImage(cv,0,i*cv.height));
+  all.toBlob(b=>saveBlob(r.name+'.png',b),'image/png');
+};
+$('rMonth').value=thisMonth();
+
+// Sync through a secret Gist in your own GitHub account
+const FILE='tuition-data.json', TOKEN='tuitionToken', GIST='tuitionGist';
+let syncing=false, again=false, syncTimer;
+const state=t=>$('syncState').textContent=t;
+async function gh(path,method='GET',body){
+  const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(TOKEN),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status===401?'Token is wrong or expired':'GitHub error '+r.status);
+  return r.json();
+}
+function merge(a,b){
+  const out={...a,deleted:{...a.deleted}};
+  if((b.view?.u||0)>(a.view?.u||0)) out.view=b.view;
+  if((b.live?.u||0)>(a.live?.u||0)) out.live=b.live;
+  Object.entries(b.deleted||{}).forEach(([k,t])=>out.deleted[k]=Math.max(t,out.deleted[k]||0));
+  LISTS.forEach(k=>{
+    const map=new Map();
+    [...(b[k]||[]),...(a[k]||[])].forEach(x=>{const o=map.get(x.id);if(!o||(x.u||0)>=(o.u||0)) map.set(x.id,x);});
+    out[k]=[...map.values()].filter(x=>!(out.deleted[k+':'+x.id]>=(x.u||0))).sort((x,y)=>x.id.localeCompare(y.id));
+  });
+  return out;
+}
+const content=d=>JSON.stringify([LISTS.map(k=>[...(d[k]||[])].sort((x,y)=>x.id.localeCompare(y.id))),Object.entries(d.deleted||{}).sort(),d.view||0,d.live||0]);
+async function readCloud(id){
+  const f=(await gh('/gists/'+id)).files[FILE];
+  return JSON.parse(f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content);
+}
+const upload=d=>({files:{[FILE]:{content:JSON.stringify(d)}}});
+async function sync(){
+  const id=localStorage.getItem(GIST);
+  if(!id||!localStorage.getItem(TOKEN)) return state('Not connected. Data stays on this device only.');
+  if(syncing){again=true;return;}
+  syncing=true;
+  try{
+    state('Syncing…');
+    const cloud=await readCloud(id), merged=merge(data,cloud);
+    if(content(merged)!==content(data)){data=merged;localStorage.setItem(KEY,JSON.stringify(data));render();}
+    if(content(merged)!==content(cloud)) await gh('/gists/'+id,'PATCH',upload(merged));
+    await publishView();
+    state('Synced at '+new Date().toLocaleTimeString());
+  }catch(e){state('Not synced: '+e.message+'. Changes are saved on this device.');}
+  syncing=false;
+  if(again){again=false;queueSync();}
+}
+function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500);}
+// The view link is a second secret gist holding the schedule only
+function viewFile(){
+  const from=thisMonth()+'-01';
+  const row=(c,done)=>({name:nameOf(c.studentId),date:c.date,time:c.time||'',topic:c.topics||'',done});
+  return {files:{'tuition-view.json':{content:JSON.stringify({live:liveInfo(),classes:[...data.sessions.filter(c=>c.date>=from).map(c=>row(c,true)),...upcoming().map(c=>row(c,false))]})}}};
+}
+function liveInfo(){const c=data.schedule.find(x=>x.id===data.live?.cid);return c?{name:nameOf(c.studentId),since:data.live.since}:null;}
+async function publishView(){
+  if(!data.view?.id) return;
+  const body=viewFile(), key=data.view.id+body.files['tuition-view.json'].content;
+  if(localStorage.getItem('tuitionViewLast')===key) return;
+  await gh('/gists/'+data.view.id,'PATCH',body);localStorage.setItem('tuitionViewLast',key);
+}
+const viewLink=()=>new URL('view.html?id='+data.view.id,location.href).href;
+$('share').onclick=async()=>{
+  if(!localStorage.getItem(GIST)) return toast('Connect sync first.');
+  try{
+    if(!data.view?.id){
+      const g=await gh('/gists','POST',{description:'Tuition schedule (view only)',public:false,...viewFile()});
+      data.view={id:g.id,u:Date.now()};save();
+    }
+    if(navigator.share) await navigator.share({title:'Tuition schedule',url:viewLink()});
+    else prompt('Copy this link',viewLink());
+  }catch(e){if(e.name!=='AbortError') toast('Could not share: '+e.message);}
+};
+$('unshare').onclick=async()=>{
+  if(!data.view?.id||!confirm('Stop sharing? The old link will stop working.')) return;
+  const r=await fetch('https://api.github.com/gists/'+data.view.id,{method:'DELETE',headers:{Authorization:'Bearer '+localStorage.getItem(TOKEN)}}).catch(()=>null);
+  if(!r||(!r.ok&&r.status!==404)) return toast('Could not stop sharing. Try again.');
+  data.view={id:'',u:Date.now()};save();toast('Sharing stopped.');
+};
+$('connect').onclick=async()=>{
+  const t=$('token').value.trim(); if(!t) return toast('Paste your token first.');
+  localStorage.setItem(TOKEN,t);
+  try{
+    let found;
+    for(let page=1;!found;page++){const list=await gh(`/gists?per_page=100&page=${page}`);found=list.find(g=>g.files[FILE]);if(list.length<100) break;}
+    if(found){
+      const cloud=await readCloud(found.id);
+      if(data.students.length&&confirm('Cloud data found. Press OK to use ONLY the cloud data on this device (recommended). Press Cancel to combine both.')){
+        localStorage.setItem(KEY+'_before_sync',JSON.stringify(data));
+        data=migrate(cloud);localStorage.setItem(KEY,JSON.stringify(data));render();
+      }else if(!data.students.length){data=migrate(cloud);localStorage.setItem(KEY,JSON.stringify(data));render();}
+    }else{
+      stamp_changes();found=await gh('/gists','POST',{description:'Tuition Tracker data',public:false,...upload(data)});
+    }
+    localStorage.setItem(GIST,found.id);$('token').value='';await sync();toast('Connected.');
+  }catch(e){localStorage.removeItem(TOKEN);state('Could not connect: '+e.message);}
+};
+$('syncNow').onclick=sync;
+$('disconnect').onclick=()=>{localStorage.removeItem(TOKEN);localStorage.removeItem(GIST);sync();};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) sync();});
+window.addEventListener('online',sync);
+setInterval(()=>{if(!document.hidden) sync();},60000);
+$('payForm').onsubmit=e=>{
+  e.preventDefault();
+  data.payments.push({id:uid(),...paying,amount:Number($('pAmount').value),date:$('pDate').value,month:$('pMonth').value});
+  $('payBox').close();save();toast('Payment saved.');
+};
+function addMember(m={}){
+  const row=document.createElement('div');row.className='member';
+  row.dataset.id=m.id||uid();row.dataset.start=m.start||'';
+  row.innerHTML=`<input aria-label="Student name" placeholder="Student name" value="${esc(m.name)}"><input type="tel" class="mphone" aria-label="Phone" placeholder="Phone" value="${esc(m.phone)}"><button type="button" class="btn btn-danger" aria-label="Remove student">×</button>`;
+  row.querySelector('button').onclick=()=>row.remove();
+  $('members').append(row);
+}
+function setMembers(list=[]){
+  $('members').innerHTML='';list.forEach(addMember);
+  const batch=$('sType').value==='batch';
+  if(batch&&!list.length) addMember();
+  $('memberBox').hidden=!batch;$('phoneBox').hidden=batch;
+  $('feeLabel').textContent=batch?'Fee per student per month (৳)':'Fee per Month (৳)';
+}
+const readMembers=start=>[...$('members').children].map(r=>({id:r.dataset.id,name:r.querySelector('input').value.trim(),phone:r.querySelector('.mphone').value.trim(),start:r.dataset.start||(thisMonth()>start?thisMonth():start)})).filter(m=>m.name);
+$('addMember').onclick=()=>{addMember();$('members').lastChild.querySelector('input').focus();};
+$('sType').onchange=()=>setMembers(readMembers($('sStart').value));
+$('studentForm').onsubmit=e=>{
+  e.preventDefault();
+  const s=(editing&&student(editing))||{id:uid(),createdAt:new Date().toISOString()};
+  const fee=Number($('sFee').value), start=$('sStart').value, m=thisMonth();
+  if(!editing||s.check||start!==s.start) s.fees=[{from:start,amount:fee}];
+  else if(fee!==feeFor(s,m>start?m:start)){const from=m>start?m:start;s.fees=s.fees.filter(f=>f.from!==from).concat({from,amount:fee});}
+  Object.assign(s,{type:$('sType').value,name:$('sName').value.trim(),members:$('sType').value==='batch'?readMembers(start).map(x=>start!==s.start||x.start<start?{...x,start}:x):[],start,notes:$('sNotes').value,check:false,phone:$('sPhone').value.trim()});
+  if(!editing) data.students.push(s);
+  editing=null;e.target.reset();setMembers();$('sStart').value=thisMonth();$('formTitle').textContent='Add student/batch';save();toast('Saved.');
+};
+$('classForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!$('cStudent').value) return toast('Add a student first.');
+  const before=data.schedule.length;
+  for(let i=0;i<Number($('cRepeat').value);i++){
+    const d=new Date(selected+'T00:00');d.setDate(d.getDate()+7*i);
+    data.schedule.push({id:uid(),studentId:$('cStudent').value,date:ymd(d),time:$('cTime').value,topics:$('cTopic').value});
+  }
+  $('cTopic').value='';save();
+  const added=data.schedule.slice(before);
+  $('sendText').textContent=classMessage(added);
+  $('sendNow').onclick=()=>{$('sendBox').close();sendClass(added);};
+  $('sendBox').showModal();
+};
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render();};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);render();};
+$('feeMonth').onchange=render;
+$('remind').onchange=e=>{data.remind=Number(e.target.value);save();};
+$('enable').onclick=async()=>{
+  if(!('Notification' in window)) return toast('Notifications are not supported here. Use phone calendar.');
+  const p=await Notification.requestPermission();
+  toast(p==='granted'?'Notifications are on.':'Notifications were not allowed.');checkReminders();
+};
+$('icsAll').onclick=()=>ics(upcoming());
+$('export').onclick=()=>download('tuition-tracker-backup.json',JSON.stringify(data,null,2),'application/json');
+$('importFile').onchange=async e=>{
+  try{const d=JSON.parse(await e.target.files[0].text());if(!d.students||!d.sessions) throw 0;data=migrate(d);save();toast('Data imported.');}
+  catch{toast('Could not import. Choose a backup file.');}
+  e.target.value='';
+};
+$('clear').onclick=()=>{if(confirm('Delete ALL data? If sync is on, it is deleted on every device.')){data=migrate({});save();}};
+
+$('feeMonth').value=$('sStart').value=thisMonth();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+localStorage.setItem(KEY,JSON.stringify(data)); render(); setTimeout(sync); checkReminders(); setInterval(checkReminders,30000);
+</script>
+</body>
+</html>
