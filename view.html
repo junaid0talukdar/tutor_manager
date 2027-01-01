@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Tuition Schedule</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#1f2937;--muted:#6b7280;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#1c2431;--text:#eef2f7;--muted:#9ca8ba}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:16px;max-width:600px;margin:auto}
+.c{background:var(--card);border-radius:14px;padding:14px 16px;margin:10px 0;border-left:5px solid #f59e0b;animation:r .4s ease-out}
+.c.done{border-color:#10b981}.m{color:var(--muted);margin-top:4px}
+@keyframes r{from{opacity:0;transform:translateY(12px)}}
+</style></head><body>
+<h1>📚 Tuition Schedule</h1><p class="m" id="state">Loading…</p><div id="list"></div>
+<script>
+const id=new URLSearchParams(location.search).get('id'), $=x=>document.getElementById(x);
+const pad=n=>String(n).padStart(2,'0');
+function card(c){
+  const d=document.createElement('div');d.className='c'+(c.done?' done':'');
+  const name=document.createElement('b');name.textContent=c.name;
+  const when=document.createElement('div');when.className='m';
+  when.textContent=new Date(c.date+'T00:00').toDateString()+(c.time?' • '+new Date(c.date+'T'+c.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'')+(c.topic?' • '+c.topic:'')+(c.done?' • ✓ Taught':'');
+  d.append(name,when);return d;
+}
+async function load(){
+  try{
+    const r=await fetch('https://api.github.com/gists/'+encodeURIComponent(id),{cache:'no-cache'});
+    if(r.status===404){$('list').replaceChildren();$('state').textContent='This link is no longer shared.';return;}
+    if(!r.ok) throw 0;
+    const all=JSON.parse((await r.json()).files['tuition-view.json'].content);
+    const n=new Date(), today=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+    const key=c=>c.date+c.time;
+    const next=all.filter(c=>!c.done&&c.date>=today).sort((a,b)=>key(a).localeCompare(key(b)));
+    const done=all.filter(c=>c.done).sort((a,b)=>key(b).localeCompare(key(a)));
+    const head=t=>{const h=document.createElement('h2');h.textContent=t;return h;};
+    $('list').replaceChildren(head('Upcoming'),...next.map(card),head('Taught this month'),...done.map(card));
+    $('state').textContent='View only • Updated '+new Date().toLocaleTimeString();
+  }catch{$('state').textContent='Could not load. Check the internet and try again later.';}
+}
+load();setInterval(()=>{if(!document.hidden) load();},180000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
+</script></body></html>
