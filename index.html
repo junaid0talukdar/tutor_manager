@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://api.github.com https://gist.githubusercontent.com; object-src 'none'; base-uri 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Tuition Tracker - Manage Your Teaching</title>
     <style>
@@ -543,7 +543,7 @@
         .card,.stat-card,.btn,.line{transition:transform .15s,box-shadow .15s,opacity .15s}
         @media(hover:hover){button.stat-card:hover{transform:translateY(-2px)}.line:hover{opacity:.75}}
         details[open]>*:not(summary){animation:expand .25s ease-out}@keyframes expand{from{opacity:0;transform:translateY(-8px)}}
-        .success{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:fadeout 1.4s forwards}
+        .success:not(.notification){position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:fadeout 1.4s forwards}
         .success .tick{background:var(--glass);border-radius:50%;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.2);margin:0}
         @keyframes fadeout{75%{opacity:1}to{opacity:0}}
         @media(prefers-reduced-motion:reduce){.success .tick circle,.success .tick path{stroke-dashoffset:0}}
@@ -568,12 +568,14 @@
 dialog::backdrop{background:rgba(15,23,42,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 dialog[open]{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform:scale(.94)}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}.stat-card,.student-item,.cls{transition:none;transform:none!important}}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools select,.tools button,.ptabs button{width:auto;min-height:40px;padding:6px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);color:inherit;font:inherit}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools button.on{background:var(--primary);color:#fff}.tools select,.tools button,.ptabs button{width:auto;min-height:40px;padding:6px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);color:inherit;font:inherit}
 #studentList.as-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.as-grid .student-item{flex-direction:column;align-items:stretch;margin:0}
 .f-hide{display:none!important}.ptabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.ptabs button.on{background:var(--primary);color:#fff}
 @media print{.tools,.ptabs{display:none}}
 #hello h2{margin:0;font-size:1.4rem}#todayCard{border:2px solid var(--primary)}
 .tcls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--edge)}.tcls small{display:block;opacity:.75}
+.session-details{white-space:pre-line}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.days input{width:auto}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d4ed8">
@@ -739,6 +741,8 @@ dialog[open]{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform
   <div class="form-group"><label>Amount (৳)</label><input type="number" id="pAmount" min="1" required></div>
   <div class="form-group"><label>Payment date</label><input type="date" id="pDate" required></div>
   <div class="form-group"><label>Fee for which month</label><input type="month" id="pMonth" required></div>
+  <div class="form-group"><label>Payment method</label><select id="pMethod"><option>Cash</option><option>bKash</option><option>Nagad</option><option>Bank</option><option>Other</option></select></div>
+  <div class="form-group"><label>Note (optional)</label><input id="pNote"></div>
   <div class="row"><button class="btn btn-success">Save payment</button><button type="button" class="btn btn-danger" onclick="payBox.close()">Cancel</button></div>
 </form></dialog>
 <dialog id="infoBox">
@@ -761,7 +765,7 @@ dialog[open]{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform
 </dialog>
 <dialog id="recBox"><form id="recForm">
   <h2 id="recTitle"></h2>
-  <div class="form-group"><label>What you taught</label><input id="rTopic"></div>
+  <div class="form-group"><label>What you taught</label><textarea id="rTopic" rows="5" placeholder="One topic per line"></textarea></div>
   <div class="form-group"><label>Homework</label><textarea id="rHome" rows="2"></textarea></div>
   <div class="form-group"><label>Chapter completed</label><input id="rChapter"></div>
   <div class="form-group"><label>Next class topic</label><input id="rNext"></div><div class="form-group" id="attBox"></div>
@@ -785,7 +789,7 @@ const btn=(act,id,text,cls='primary')=>`<button class="btn btn-sm btn-${cls}" da
 function clean(d){
   const id=v=>String(v??'').replace(/[^\w-]/g,''), num=v=>Number(v)||0, date=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:today();
   const month=(v,f)=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v)?v:f;
-  ['students','sessions','schedule','payments','marks','expenses','adjust','exams'].forEach(k=>(d[k]||[]).forEach(x=>{
+  ['students','sessions','schedule','payments','marks','expenses','adjust','exams','notes','holidays','routines'].forEach(k=>(d[k]||[]).forEach(x=>{
     ['id','studentId','memberId'].forEach(f=>{if(x[f]!==undefined) x[f]=id(x[f]);});
     if(x.date!==undefined) x.date=date(x.date);
     if(x.time&&!/^\d\d:\d\d$/.test(x.time)) x.time='';
@@ -806,7 +810,7 @@ function clean(d){
   return d;
 }
 function migrate(d){
-  d=Object.assign({students:[],sessions:[],schedule:[],payments:[],marks:[],expenses:[],adjust:[],exams:[],remind:30},d);
+  d=Object.assign({students:[],sessions:[],schedule:[],payments:[],marks:[],expenses:[],adjust:[],exams:[],notes:[],holidays:[],routines:[],remind:30},d);
   d.students.forEach(s=>{
     if(s.type==='batch'&&!s.members){
       s.members=(s.batchStudents||[]).map(name=>({id:uid(),name,start:s.start||thisMonth()})); s.check=true;
@@ -860,7 +864,7 @@ function totalDue(s){
 }
 const payName=p=>nameOf(p.studentId)+(p.memberName?' – '+p.memberName:'');
 function toast(t){const n=$('note');n.textContent=t;n.className='notification show success';setTimeout(()=>n.className='notification',3000);}
-const LISTS=['students','sessions','schedule','payments','marks','expenses','adjust','exams'];
+const LISTS=['students','sessions','schedule','payments','marks','expenses','adjust','exams','notes','holidays','routines'];
 const bare=x=>JSON.stringify({...x,u:0,notified:0});
 // Note what changed or was deleted, so that devices can be merged safely
 function stamp_changes(){
@@ -964,7 +968,7 @@ document.addEventListener('click',e=>{
     }else{
       if(!confirm('Delete permanently, with all records?')) return;
       data.students=data.students.filter(x=>x.id!==id);
-      ['sessions','schedule','payments','marks','adjust','exams'].forEach(k=>data[k]=data[k].filter(x=>x.studentId!==id));
+      ['sessions','schedule','payments','marks','adjust','exams','notes','holidays','routines'].forEach(k=>data[k]=data[k].filter(x=>x.studentId!==id));
     }
     if(editing===id){editing=null;$('studentForm').reset();$('sType').disabled=false;setMembers();$('sStart').value=thisMonth();$('formTitle').textContent='Add student/batch';}
     save();
@@ -1235,7 +1239,7 @@ function paperPdf(name,title,rows){
 }
 function receipt(id){
   const x=data.payments.find(k=>k.id===id), s=student(x.studentId), p=s&&payers(s).find(k=>k.id===(x.memberId||''));
-  paperPdf('receipt-'+x.date+'-'+x.id.slice(-5),'Payment Receipt',[['Receipt no',x.id.slice(-8).toUpperCase()],['Student',payName(x)],['Fee month',x.month],['Paid on',x.date],['Amount received',money(x.amount)],['Due for this month',p?money(owes(s,p,x.month)):'-']]);
+  paperPdf('receipt-'+x.date+'-'+x.id.slice(-5),'Payment Receipt',[['Receipt no',x.id.slice(-8).toUpperCase()],['Student',payName(x)],['Fee month',x.month],['Paid on',x.date],['Amount received',money(x.amount)],['Method',x.method||'-'],['Note',x.note||'-'],['Due for this month',p?money(owes(s,p,x.month)):'-']]);
 }
 $('histPdf').onclick=()=>paperPdf('payment-history','Payment History',[['Date','Student','Month','Amount'],...[...data.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[x.date,payName(x),x.month,money(x.amount)])]);
 const ATT={P:'Present',A:'Absent',L:'Late',C:'Cancelled'};
@@ -1408,9 +1412,9 @@ function classMessage(list){
   const lines=list.map(c=>{
     const d=new Date(c.date+'T00:00').toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long'});
     const t=c.time?bnTime(c.time):'';
-    return `📅 ${d}${t?' ⏰ '+t:''}`;
+    return `${d}${t?', '+t:''}`;
   });
-  return `আসসালামু আলাইকুম। টিউশনের সময়সূচি:\n${lines.join('\n')}${list[0].topics?'\n📘 বিষয়: '+list[0].topics:''}`;
+  return `আসসালামু আলাইকুম। টিউশনের সময়সূচি:\n${lines.join('\n')}${list[0].topics?'\nবিষয়: '+list[0].topics:''}`;
 }
 // Individual: opens that chat. Batch: WhatsApp asks which group to send to.
 function sendClass(list){
@@ -1732,10 +1736,10 @@ window.addEventListener('online',sync);
 setInterval(()=>{if(!document.hidden) sync();},60000);
 $('payForm').onsubmit=e=>{
   e.preventDefault();
-  const pay={...paying,amount:Number($('pAmount').value),date:$('pDate').value,month:$('pMonth').value};
+  const pay={...paying,amount:Number($('pAmount').value),date:$('pDate').value,month:$('pMonth').value,method:$('pMethod').value,note:$('pNote').value.trim()};
   if(data.payments.some(x=>x.studentId===pay.studentId&&(x.memberId||'')===(pay.memberId||'')&&x.month===pay.month&&x.amount===pay.amount&&x.date===pay.date)&&!confirm('The same payment is already saved. Add it again?')) return;
   data.payments.push({id:uid(),...pay});
-  $('payBox').close();save();toast('Payment saved.');success();
+  $('payBox').close();$('pNote').value='';save();toast('Payment saved.');success();
 };
 function addMember(m={}){
   const row=document.createElement('div');row.className='member';
@@ -1874,7 +1878,7 @@ $('infoMonth').onchange=showInfo;
 const home=$('home-tab'),stats=$('stats'),today_=$('dToday').closest('.card');
 const hello=document.createElement('div');hello.className='card';hello.id='hello';
 const next=document.createElement('div');next.className='card';next.innerHTML='<h2>Upcoming classes</h2><div id="dNext"></div>';
-today_.id='todayCard';home.prepend(hello,today_);today_.after(stats);stats.after(next);
+today_.id='todayCard';home.prepend(hello,home.querySelector('.quick').closest('.card'),today_);today_.after(stats);stats.after(next);
 const who=c=>esc(nameOf(c.studentId)),info_=c=>`${t12(c.time)||'--:--'} • ${esc(c.subject||c.topics||'No subject')} • ${c.actual||c.dur||60} min`;
 const base=dash;
 dash=function(){
@@ -1882,11 +1886,233 @@ dash=function(){
   const t=today(),now=new Date(),h=now.getHours();
   const list=[...data.schedule.filter(c=>c.date===t),...data.sessions.filter(c=>c.date===t).map(c=>({...c,taught:true}))].sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
   const left=list.filter(c=>!c.taught&&!c.status).length;
-  hello.innerHTML=`<h2>${h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night'}</h2><div>${now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><div>${list.length} classes today • ${left} remaining</div>`;
+  hello.innerHTML=`<h2>${h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night'}</h2><div>${now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><div>${list.length} ${list.length===1?"class":"classes"} today • ${left} remaining</div>`;
   $('dToday').innerHTML=list.map(c=>`<div class="tcls"><div><b>${who(c)}</b><small>${info_(c)}</small></div><div>${c.taught?'✓ Done':c.status?esc(c.status):btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start')+' '+btn('done',c.id,'Completed','success')}</div></div>`).join('')||empty('No classes today.');
   $('dNext').innerHTML=upcoming().filter(c=>c.date>t).slice(0,5).map(c=>`<div class="tcls"><div><b>${who(c)}</b><small>${esc(c.date)} • ${info_(c)}</small></div></div>`).join('')||empty('Nothing scheduled after today.');
 };
 dash();
+})();
+</script>
+<script>
+(()=>{
+const row=(a,b)=>`<div class="payer"><span>${a}</span><b>${b}</b></div>`;
+const fin=document.createElement('div');fin.className='card';$('fees-tab').prepend(fin);
+function finance(){
+  const m=$('feeMonth').value||thisMonth(),d=new Date(m+'-01T00:00');d.setMonth(d.getMonth()-1);
+  const prev=ymd(d).slice(0,7),got=k=>data.payments.filter(p=>p.date.startsWith(k)).reduce((t,p)=>t+p.amount,0);
+  let expected=0,due=0;
+  data.students.forEach(s=>payers(s).forEach(p=>{if(active(s,p,m)){expected+=payFee(s,p,m);due+=owes(s,p,m);}}));
+  const diff=got(m)-got(prev);
+  fin.innerHTML=`<h2>Overview: ${esc(m)}</h2>`+row('Expected fees for this month',money(expected))+row('Unpaid for this month',money(due))+row('Total outstanding (all months)',money(data.students.reduce((t,s)=>t+totalDue(s),0)))+row('Cash received in this month',money(got(m)))+row('Received previous month',money(got(prev)))+row('Change',(diff<0?'-':'+')+money(Math.abs(diff)));
+}
+new MutationObserver(finance).observe($('feeList'),{childList:true});finance();
+
+let mode='Month';
+const cal=$('cal'),bar=document.createElement('div'),week=document.createElement('div');
+bar.className='tools';cal.closest('.card').prepend(bar);cal.after(week);
+function draw(){
+  bar.innerHTML=['Month','Week','Day'].map(k=>`<button type="button" data-m="${k}" class="${k===mode?'on':''}">${k}</button>`).join('')+(mode==='Month'?'':'<button type="button" data-step="-1" aria-label="Previous">‹</button><button type="button" data-step="1" aria-label="Next">›</button>');
+  cal.classList.toggle('f-hide',mode!=='Month');$('prev').classList.toggle('f-hide',mode!=='Month');$('next').classList.toggle('f-hide',mode!=='Month');$('calTitle').classList.toggle('f-hide',mode!=='Month');
+  let html='';
+  if(mode==='Week'){
+    const d=new Date(selected+'T00:00');d.setDate(d.getDate()-(d.getDay()+1)%7);
+    for(let i=0;i<7;i++,d.setDate(d.getDate()+1)){
+      const day=ymd(d),list=allClasses().filter(c=>c.date===day);
+      html+=`<div class="tcls" data-act="day" data-id="${day}"><b>${d.toDateString()}</b><div>${list.map(c=>`<small>${t12(c.time)||'--:--'} ${esc(nameOf(c.studentId))}${c.taught?' (done)':c.status?' ('+esc(c.status)+')':''}</small>`).join('')||'<small>No class</small>'}</div></div>`;
+    }
+  }else if(mode==='Day') html=`<h3>${new Date(selected+'T00:00').toDateString()}</h3>`;
+  week.innerHTML=html;
+}
+bar.onclick=e=>{
+  const b=e.target.closest('button');if(!b) return;
+  if(b.dataset.m) mode=b.dataset.m;
+  else{const d=new Date(selected+'T00:00');d.setDate(d.getDate()+Number(b.dataset.step)*(mode==='Week'?7:1));selected=ymd(d);view.setTime(new Date(d.getFullYear(),d.getMonth(),1).getTime());render();}
+  draw();
+};
+new MutationObserver(draw).observe(cal,{childList:true});draw();
+})();
+</script>
+<script>
+(()=>{
+const tab=document.createElement('div');$('reports-tab').append(tab);
+let year=today().slice(0,4),sets={};
+const cell=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t)) t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+const table=rows=>'<div style="overflow-x:auto"><table style="width:100%;text-align:left">'+rows.map((r,i)=>'<tr>'+r.map(v=>i?`<td>${esc(String(v))}</td>`:`<th>${esc(String(v))}</th>`).join('')+'</tr>').join('')+'</table></div>';
+const chart=(vals,fmt)=>{const max=Math.max(1,...vals);return '<div style="display:flex;gap:4px;align-items:flex-end;height:130px">'+vals.map((v,i)=>`<div style="flex:1;text-align:center;min-width:0" title="${esc(String(fmt(v)))}"><div style="height:${v/max*100}px;background:var(--primary);border-radius:6px 6px 0 0"></div><small>${'JFMAMJJASOND'[i]}</small></div>`).join('')+'</div>';};
+function draw(){
+  const months=Array.from({length:12},(_,i)=>year+'-'+pad(i+1)),sum=a=>a.reduce((t,x)=>t+x,0);
+  const income=months.map(m=>sum(data.payments.filter(p=>p.date.startsWith(m)).map(p=>p.amount)));
+  const done=months.map(m=>data.sessions.filter(c=>c.date.startsWith(m)).length);
+  const st=(m,k)=>data.schedule.filter(c=>c.date.startsWith(m)&&c.status===k).length;
+  const people=data.students.flatMap(x=>payers(x).map(p=>({s:x,p})));
+  sets={
+    'Monthly income and classes':[['Month','Income','Completed','Missed','Cancelled'],...months.map((m,i)=>[m,income[i],done[i],st(m,'Missed'),st(m,'Cancelled')])],
+    'Outstanding dues':[['Student','Due'],...data.students.filter(x=>totalDue(x)>0).map(x=>[x.name,totalDue(x)])],
+    'Attendance (all time)':[['Student','Attendance %'],...people.map(x=>[x.p.name,tally(history(x.s,x.p))?.pct??'-'])],
+    'Exam performance':[['Student','Exams','Average %'],...people.map(x=>{const k=marksOf(x.s,x.p.id);return k.length?[x.p.name,k.length,Math.round(sum(k.map(e=>e.got*100/e.total))/k.length)]:null;}).filter(Boolean)],
+    'Payment history':[['Date','Student','Month','Amount','Method'],...data.payments.filter(p=>p.date.startsWith(year)).sort((a,b)=>b.date.localeCompare(a.date)).map(p=>[p.date,payName(p),p.month,p.amount,p.method||'-'])]
+  };
+  const years=[...new Set([year,today().slice(0,4),...data.payments.map(p=>p.date.slice(0,4)),...data.sessions.map(c=>c.date.slice(0,4))])].sort().reverse();
+  tab.innerHTML=`<div class="card"><h2>Reports</h2><div class="tools"><select id="repYear" aria-label="Year">${years.map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('')}</select></div><h3>Income: ${esc(money(sum(income)))}</h3>${chart(income,money)}<h3>Completed classes: ${sum(done)}</h3>${chart(done,v=>v)}</div>`+
+    Object.entries(sets).map(([k,r])=>`<div class="card"><h2>${k}</h2>${r.length>1?table(r):empty('No data yet.')}<div class="tools"><button type="button" data-csv="${k}">CSV</button><button type="button" data-pdf="${k}">PDF</button></div></div>`).join('');
+  $('repYear').onchange=e=>{year=e.target.value;draw();};
+}
+tab.onclick=e=>{
+  const c=e.target.closest('[data-csv]'),p=e.target.closest('[data-pdf]');
+  if(c){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+sets[c.dataset.csv].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));a.download=c.dataset.csv.replace(/\W+/g,'-').toLowerCase()+'-'+year+'.csv';a.click();}
+  if(p) paperPdf('report-'+year,p.dataset.pdf+' ('+year+')',sets[p.dataset.pdf].map(r=>r.map(String)));
+};
+document.querySelector('[data-tab=reports]').addEventListener('click',draw);
+})();
+</script>
+<script>
+(()=>{
+const box=document.createElement('div');box.className='card';box.id='materials';
+box.innerHTML='<h2>Study materials</h2><form id="matForm"><div class="form-group"><input id="matTitle" placeholder="Title (optional)"></div><div class="form-group"><input type="file" id="matFile" aria-label="File"></div><div class="form-group"><input type="url" id="matLink" placeholder="or paste a link (Google Drive etc.)" pattern="https://.*"></div><label><input type="checkbox" id="matPublic" checked style="width:auto"> Drive file: anyone with the link can view</label><br><button class="btn btn-primary">Save material</button></form><details><summary>Google Drive setup</summary><div class="form-group"><input id="gId" placeholder="OAuth Client ID" aria-label="Google OAuth Client ID"></div><p><small>Redirect URI: <span id="gUri"></span></small></p><button type="button" class="btn btn-primary" id="gGo">Connect Drive</button></details><input type="search" id="matFind" placeholder="Search materials" aria-label="Search materials"><div id="matList"></div>';
+$('students-tab').append(box);
+let items=[],db;
+const uri=location.origin+location.pathname;
+const hp=new URLSearchParams(location.hash.slice(1));
+if(hp.get('access_token')&&hp.get('state')===sessionStorage.getItem('gState')){
+  sessionStorage.setItem('gToken',hp.get('access_token'));sessionStorage.setItem('gExp',Date.now()+(Number(hp.get('expires_in'))||3600)*1000-60000);
+  sessionStorage.removeItem('gState');history.replaceState(null,'',uri);toast('Google Drive connected.');
+}
+const token=()=>Date.now()<Number(sessionStorage.getItem('gExp'))?sessionStorage.getItem('gToken'):null;
+$('gId').value=localStorage.getItem('tuitionGId')||'';$('gUri').textContent=uri;
+$('gId').onchange=()=>localStorage.setItem('tuitionGId',$('gId').value.trim());
+const connect=()=>{
+  const id=$('gId').value.trim();if(!id) return toast('Paste your Client ID first.');
+  const state=crypto.randomUUID();sessionStorage.setItem('gState',state);
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:id,redirect_uri:uri,response_type:'token',scope:'https://www.googleapis.com/auth/drive.file',state}));
+};
+$('gGo').onclick=connect;
+async function toDrive(f,title,open){
+  const head={Authorization:'Bearer '+token(),'Content-Type':'application/json'};
+  const a=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink',{method:'POST',headers:{...head,'X-Upload-Content-Type':f.type||'application/octet-stream'},body:JSON.stringify({name:f.name,description:title})});
+  if(!a.ok) throw 0;
+  const b=await fetch(a.headers.get('Location'),{method:'PUT',body:f});if(!b.ok) throw 0;
+  const d=await b.json();let shared=false;
+  if(open) shared=(await fetch(`https://www.googleapis.com/drive/v3/files/${d.id}/permissions`,{method:'POST',headers:head,body:JSON.stringify({role:'reader',type:'anyone'})}).catch(()=>({}))).ok===true;
+  return {link:d.webViewLink,shared};
+}
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+const open_=()=>{const r=indexedDB.open('tuition-materials',1);r.onupgradeneeded=()=>r.result.createObjectStore('m',{keyPath:'id'});return req(r);};
+const store=m=>db.transaction('m',m).objectStore('m');
+const fileOf=x=>new File([x.blob],x.file,{type:x.blob.type});
+const down=x=>{const a=document.createElement('a');a.href=URL.createObjectURL(x.blob);a.download=x.file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+function draw(){
+  const q=$('matFind').value.trim().toLowerCase();
+  $('matList').innerHTML=items.filter(x=>(x.title+' '+(x.file||'')).toLowerCase().includes(q)).map(x=>`<div class="tcls"><div><b>${esc(x.title)}</b><small>${esc(x.file||x.link)}</small></div><div>${(x.blob?['share:Send file','down:Download']:['wa:WhatsApp','open:Open','copy:Copy link']).concat('del:Delete').map(a=>{const [k,t]=a.split(':');return `<button type="button" class="btn btn-sm btn-${k==='del'?'danger':'primary'}" data-mat="${k}" data-key="${x.id}">${t}</button>`;}).join(' ')}</div></div>`).join('')||empty('No materials saved yet.');
+}
+async function load(){items=(await req(store('readonly').getAll())).sort((a,b)=>b.id-a.id);draw();}
+$('matForm').onsubmit=async e=>{
+  e.preventDefault();
+  let f=$('matFile').files[0],link=$('matLink').value.trim();
+  if(!f&&!link) return toast('Choose a file or paste a link.');
+  if(f&&link) return toast('Save a file or a link, one at a time.');
+  const title=$('matTitle').value.trim()||(f?f.name:link),drive=f&&$('gId').value.trim();
+  if(drive){
+    if(!token()){if(confirm('Connect Google Drive now? Choose the file again after signing in.')) connect();return;}
+    const btn_=e.submitter;btn_.disabled=true;toast('Uploading to Drive…');
+    try{const r=await toDrive(f,title,$('matPublic').checked);link=r.link;f=null;
+      if($('matPublic').checked&&!r.shared) alert('Uploaded, but link sharing failed. Turn it on in Google Drive.');
+    }catch{return toast('Drive upload failed. Connect again and retry.');}
+    finally{btn_.disabled=false;}
+  }
+  if(f&&f.size>25e6) return toast('File is over 25 MB. Connect Google Drive to upload it.');
+  try{
+    await req(store('readwrite').add({id:Date.now(),title,file:f?.name||'',blob:f||null,link}));
+    navigator.storage?.persist?.();e.target.reset();await load();toast('Material saved.');
+  }catch{toast('Could not save. The device storage may be full.');}
+};
+box.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-mat]');if(!b) return;
+  const x=items.find(m=>m.id===Number(b.dataset.key)),k=b.dataset.mat;if(!x) return;
+  if(k==='share'){const files=[fileOf(x)];
+    if(navigator.canShare?.({files})) navigator.share({files,title:x.title}).catch(()=>{});
+    else{down(x);toast('Sharing is not supported here. File downloaded; attach it in WhatsApp.');}}
+  if(k==='down') down(x);
+  if(k==='wa') window.open('https://wa.me/?text='+encodeURIComponent(x.title+'\n'+x.link),'_blank','noopener');
+  if(k==='open') window.open(x.link,'_blank','noopener');
+  if(k==='copy') navigator.clipboard.writeText(x.link).then(()=>toast('Link copied.'),()=>toast('Could not copy.'));
+  if(k==='del'&&confirm('Remove from this list? A copy in Google Drive is not deleted.')){await req(store('readwrite').delete(x.id));load();}
+});
+$('matFind').oninput=draw;
+const go=document.createElement('button');go.type='button';go.className='btn btn-primary';go.textContent='Study materials';
+go.onclick=()=>{goTab('students');box.scrollIntoView({behavior:'smooth'});};
+document.querySelector('#home-tab .quick').append(go);
+open_().then(d=>{db=d;return load();}).catch(()=>{$('matList').textContent='This browser cannot store files.';});
+})();
+</script>
+<script>
+(()=>{
+const card=(tabId,html)=>{const d=document.createElement('div');d.className='card';d.innerHTML=html;$(tabId).append(d);return d;};
+const notes=card('students-tab','<h2>Daily notes</h2><form><div class="form-group"><select id="nWho" aria-label="Student"></select></div><div class="form-group"><textarea id="nText" rows="3" placeholder="Write a note" required></textarea></div><button class="btn btn-primary">Save note</button></form><input type="search" id="nFind" placeholder="Search notes" aria-label="Search notes"><div id="nList"></div>');
+const hol=card('calendar-tab','<h2>Holidays</h2><form><div class="form-row"><div class="form-group"><input type="date" id="hDate" aria-label="Holiday date" required></div><div class="form-group"><input id="hName" placeholder="Holiday name" required></div></div><button class="btn btn-primary">Add holiday</button></form><div id="hList"></div>');
+const row=(a,k,id)=>`<div class="tcls"><div>${a}</div><button type="button" class="btn btn-sm btn-danger" data-del="${k}" data-key="${esc(id)}">Delete</button></div>`;
+function draw(){
+  const who=$('nWho').value,q=$('nFind').value.trim().toLowerCase();
+  $('nWho').innerHTML='<option value="">General</option>'+data.students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');$('nWho').value=who;
+  const name=n=>n.studentId?esc(nameOf(n.studentId)):'General';
+  $('nList').innerHTML=[...data.notes].sort((a,b)=>b.date.localeCompare(a.date)).filter(n=>(n.text+' '+name(n)).toLowerCase().includes(q)).map(n=>row(`<small>${esc(n.date)} • ${name(n)}</small><span style="white-space:pre-line">${esc(n.text)}</span>`,'notes',n.id)).join('')||empty('No notes yet.');
+  $('hList').innerHTML=[...data.holidays].sort((a,b)=>a.date.localeCompare(b.date)).map(h=>row(`${esc(h.date)} • ${esc(h.name)}`,'holidays',h.id)).join('')||empty('No holidays added.');
+}
+notes.querySelector('form').onsubmit=e=>{e.preventDefault();data.notes.push({id:uid(),date:today(),studentId:$('nWho').value,text:$('nText').value.trim()});$('nText').value='';save();draw();};
+hol.querySelector('form').onsubmit=e=>{e.preventDefault();data.holidays.push({id:uid(),date:$('hDate').value,name:$('hName').value.trim()});e.target.reset();save();draw();};
+[notes,hol].forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||!confirm('Delete this?')) return;data[b.dataset.del]=data[b.dataset.del].filter(x=>x.id!==b.dataset.key);save();draw();}));
+$('nFind').oninput=draw;
+new MutationObserver(draw).observe($('studentList'),{childList:true});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='classForm') return;
+  const hit=Array.from({length:Number($('cRepeat').value)||1},(_,i)=>{const d=new Date(selected+'T00:00');d.setDate(d.getDate()+7*i);return data.holidays.find(h=>h.date===ymd(d));}).filter(Boolean);
+  if(hit.length&&!confirm('Holiday: '+hit.map(h=>h.date+' '+h.name).join(', ')+'. Schedule anyway?')){e.preventDefault();e.stopPropagation();}
+},true);
+draw();
+})();
+</script>
+<script>
+(()=>{
+const cal=$('cal'),sum=document.createElement('p');cal.before(sum);
+function paint(){
+  const first=cal.querySelector('.day')?.dataset.id||today();
+  const got=data.sessions.filter(x=>x.date.startsWith(first.slice(0,7)));
+  sum.textContent=`Taught this month: ${got.length} classes on ${new Set(got.map(x=>x.date)).size} days`;
+  sum.classList.toggle('f-hide',cal.classList.contains('f-hide'));
+}
+new MutationObserver(paint).observe(cal,{childList:true,attributes:true,attributeFilter:['class']});
+
+const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],order=[6,0,1,2,3,4,5];
+const box=document.createElement('div');box.className='card';
+box.innerHTML='<h2>Weekly routine</h2><form id="rtForm"><div class="form-group"><select id="rtWho" aria-label="Student" required></select></div><div class="days">'+order.map(i=>`<label><input type="checkbox" name="rtDay" value="${i}"> ${names[i]}</label>`).join('')+'</div><div class="form-row"><div class="form-group"><label>Time</label><input type="time" id="rtTime" required></div><div class="form-group"><label>Minutes</label><input type="number" id="rtDur" value="60" min="15" required></div></div><div class="form-group"><input id="rtSub" placeholder="Subject (optional)"></div><button class="btn btn-primary">Add to routine</button></form><div id="rtList"></div><div class="form-row"><div class="form-group"><label>Start from</label><input type="date" id="rtFrom"></div><div class="form-group"><label>For weeks</label><input type="number" id="rtWeeks" value="4" min="1" max="52"></div></div><button type="button" class="btn btn-success" id="rtApply">Add routine to calendar</button>';
+$('calendar-tab').append(box);$('rtFrom').value=today();
+function list(){
+  const who=$('rtWho').value;
+  $('rtWho').innerHTML=data.students.filter(s=>!s.archived).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');if(who) $('rtWho').value=who;
+  $('rtList').innerHTML=order.map(i=>{const r=data.routines.filter(x=>Number(x.day)===i).sort((a,b)=>a.time.localeCompare(b.time));return r.length?`<h3>${names[i]}</h3>`+r.map(x=>`<div class="tcls"><div><b>${esc(nameOf(x.studentId))}</b><small>${t12(x.time)} • ${x.dur} min ${esc(x.subject||'')}</small></div><button type="button" class="btn btn-sm btn-danger" data-rt="${esc(x.id)}">Delete</button></div>`).join(''):'';}).join('')||empty('No routine yet.');
+}
+$('rtForm').onsubmit=e=>{
+  e.preventDefault();
+  const days=[...box.querySelectorAll('[name=rtDay]:checked')].map(c=>Number(c.value));
+  if(!days.length) return toast('Choose at least one day.');
+  days.forEach(day=>data.routines.push({id:uid(),studentId:$('rtWho').value,day,time:$('rtTime').value,dur:Number($('rtDur').value),subject:$('rtSub').value.trim()}));
+  save();list();
+};
+$('rtList').onclick=e=>{const b=e.target.closest('[data-rt]');if(!b||!confirm('Delete from routine? Classes already on the calendar stay.')) return;data.routines=data.routines.filter(x=>x.id!==b.dataset.rt);save();list();};
+$('rtApply').onclick=()=>{
+  const from=$('rtFrom').value,weeks=Math.min(52,Number($('rtWeeks').value)||0);
+  if(!from||weeks<1||!data.routines.length) return toast('Add a routine, start date and weeks first.');
+  const d=new Date(from+'T00:00');let added=0;
+  for(let i=0;i<weeks*7;i++,d.setDate(d.getDate()+1)){
+    const date=ymd(d);if(data.holidays.some(h=>h.date===date)) continue;
+    data.routines.filter(r=>Number(r.day)===d.getDay()&&!student(r.studentId)?.archived&&student(r.studentId)).forEach(r=>{
+      if(allClasses().some(c=>c.studentId===r.studentId&&c.date===date&&c.time===r.time)) return;
+      data.schedule.push({id:uid(),studentId:r.studentId,date,time:r.time,topics:'',subject:r.subject,dur:r.dur});added++;
+    });
+  }
+  save();render();toast(added+' classes added.');
+};
+document.querySelector('[data-tab=calendar]').addEventListener('click',list);
+list();render();paint();
 })();
 </script>
 </body>
