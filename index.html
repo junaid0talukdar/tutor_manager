@@ -621,6 +621,7 @@
         <div class="form-group"><label id="feeLabel">Fee per Month (৳)</label><input type="number" min="0" id="sFee" required></div>
         <div class="form-group"><label>Fee starts from</label><input type="month" id="sStart" required></div>
       </div>
+      <div class="form-group"><label>Class / grade (optional)</label><input id="sGrade"></div>
       <div class="form-group" id="phoneBox"><label>Guardian phone (for WhatsApp)</label><input type="tel" id="sPhone" placeholder="01XXXXXXXXX"></div>
       <div class="form-group"><label>Notes</label><textarea id="sNotes" rows="2"></textarea></div>
       <button class="btn btn-primary">Save</button>
@@ -697,6 +698,10 @@
   <div id="repView"></div>
   <div class="quick"><button type="button" class="btn btn-primary" data-export="pdf">PDF</button><button type="button" class="btn btn-success" data-export="xlsx">Excel</button><button type="button" class="btn btn-primary" data-export="csv">CSV</button><button type="button" class="btn btn-primary" data-export="print">Print</button></div>
   <div class="row"><button type="button" class="btn btn-danger" onclick="repBox.close()">Close</button></div></dialog>
+<dialog id="portalBox"><h2 id="poTitle"></h2>
+  <label><input type="checkbox" id="poResults" style="width:auto"> Share attendance, exam results and chapters</label><br>
+  <label><input type="checkbox" id="poGuardian" style="width:auto"> Share guardian phone number</label>
+  <div class="row"><button type="button" class="btn btn-success" id="poSend">Send link</button><button type="button" class="btn btn-primary" id="poHtml">Download HTML</button><button type="button" class="btn btn-danger" id="poStop">Stop sharing</button><button type="button" class="btn btn-primary" onclick="portalBox.close()">Close</button></div></dialog>
 <dialog id="payBox"><form id="payForm">
   <h2 id="payTitle"></h2>
   <div class="form-group"><label>Amount (৳)</label><input type="number" id="pAmount" min="1" required></div>
@@ -762,6 +767,7 @@ function clean(d){
     if(x.absent) x.absent=x.absent.map(id);
     if(x.att) x.att=Object.fromEntries(Object.entries(x.att).map(([k,v])=>[id(k),['P','A','L','C'].includes(v)?v:'P']));
   }));
+  (d.students||[]).forEach(s=>Object.values(s.shares||{}).forEach(x=>x.id=id(x.id)));
   if(d.view) d.view.id=id(d.view.id);
   if(d.live){d.live.cid=id(d.live.cid);d.live.since=num(d.live.since);}
   d.remind=num(d.remind)||30;
@@ -960,7 +966,7 @@ document.addEventListener('click',e=>{
   if(act==='info'){infoId=id;$('infoMonth').value=thisMonth();$('mWho').innerHTML=payers(student(id)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('markForm').reset();showInfo();$('infoBox').showModal();}
   if(act==='edit'){
     const s=student(id);editing=id;$('formTitle').textContent='Edit '+s.name;
-    $('sType').value=s.type;$('sName').value=s.name;setMembers((s.members||[]).filter(x=>!x.end));$('sType').disabled=true;$('sPhone').value=s.phone||'';
+    $('sType').value=s.type;$('sName').value=s.name;setMembers((s.members||[]).filter(x=>!x.end));$('sType').disabled=true;$('sPhone').value=s.phone||'';$('sGrade').value=s.grade||'';
     $('sFee').value=feeFor(s,s.start>thisMonth()?s.start:thisMonth());$('sStart').value=s.start;$('sNotes').value=s.notes||'';
     $('studentForm').scrollIntoView({behavior:'smooth'});
   }
@@ -1022,7 +1028,7 @@ function examHtml(s){
     return `<div class="att-card"><b>${esc(p.name)}</b>${average(list)===null?'':' • average '+average(list)+'% ('+grade(average(list))+')'}
       ${subs.map(x=>`<div class="payer"><span>${esc(x.name)}</span><span>${x.got}/${x.total} • ${x.avg}%</span></div>`).join('')}
       ${weak.length?`<p class="warn-text">Needs work: ${weak.map(x=>esc(x.name)).join(', ')}</p>`:''}${rows||empty('No exam results yet.')}
-      <div class="row"><button type="button" class="btn btn-sm btn-primary" data-progress="${esc(p.id)}">Progress PDF</button><button type="button" class="btn btn-sm btn-wa" data-summary="${esc(p.id)}">Monthly report on WhatsApp</button></div></div>`;
+      <div class="row"><button type="button" class="btn btn-sm btn-primary" data-progress="${esc(p.id)}">Progress PDF</button><button type="button" class="btn btn-sm btn-success" data-portal="${esc(p.id)}">Portal link</button><button type="button" class="btn btn-sm btn-wa" data-summary="${esc(p.id)}">Monthly report on WhatsApp</button></div></div>`;
   }).join('');
 }
 function progress(s,p,m){
@@ -1575,18 +1581,74 @@ async function sync(){
 }
 function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500);}
 // The view link is a second secret gist holding the schedule only
-function viewFile(){
-  const from=thisMonth()+'-01';
-  const row=(c,done)=>({name:nameOf(c.studentId),date:c.date,time:c.time||'',topic:c.topics||'',done});
-  return {files:{'tuition-view.json':{content:JSON.stringify({live:liveInfo(),classes:[...data.sessions.filter(c=>c.date>=from).map(c=>row(c,true)),...upcoming().map(c=>row(c,false))]})}}};
+const classRowData=(c,done)=>({name:nameOf(c.studentId),date:c.date,time:c.time||'',topic:c.topics||'',subject:c.subject||'',dur:c.actual||c.dur||60,status:done?'done':(c.status||'').toLowerCase()||'upcoming'});
+const liveInfo=sid=>{const c=data.schedule.find(x=>x.id===data.live?.cid);return c&&(!sid||c.studentId===sid)?{name:nameOf(c.studentId),since:data.live.since}:null;};
+const asFile=o=>({files:{'tuition-view.json':{content:JSON.stringify(o)}}});
+function viewFile(){return asFile({live:liveInfo(),classes:[...data.sessions.map(c=>classRowData(c,true)),...data.schedule.map(c=>classRowData(c,false))]});}
+// One student's portal: never fees or notes; results and phone only if ticked
+function portalData(s,p,opt){
+  const from=s.type==='batch'?p.start+'-01':'', mine=c=>c.studentId===s.id&&c.date>=from;
+  const out={v:2,student:{name:p.name,grade:s.grade||''},live:liveInfo(s.id),
+    classes:[...data.sessions.filter(mine).map(c=>classRowData(c,true)),...data.schedule.filter(mine).map(c=>classRowData(c,false))].map(c=>({...c,name:p.name})),
+    upcomingExams:data.exams.filter(x=>x.studentId===s.id&&x.date>=today()).map(x=>({date:x.date,time:x.time,subject:x.subject,type:x.type,title:x.title}))};
+  if(opt.guardian) out.student.guardian=(s.type==='batch'?p.phone:s.phone)||'';
+  if(opt.results) out.results={attendance:tally(history(s,p)),exams:marksOf(s,p.id).map(k=>({date:k.date,subject:k.subject||'Other',type:k.type||'',title:k.title,got:k.got,total:k.total})),
+    chapters:data.sessions.filter(c=>mine(c)&&c.chapter&&mark(c,p.id)!=='A').map(c=>({date:c.date,chapter:c.chapter}))};
+  return out;
 }
-function liveInfo(){const c=data.schedule.find(x=>x.id===data.live?.cid);return c?{name:nameOf(c.studentId),since:data.live.since}:null;}
+async function patchIfChanged(id,body){
+  const key=body.files['tuition-view.json'].content;
+  if(localStorage.getItem('tuitionViewLast_'+id)===key) return;
+  await gh('/gists/'+id,'PATCH',body);localStorage.setItem('tuitionViewLast_'+id,key);
+}
 async function publishView(){
-  if(!data.view?.id) return;
-  const body=viewFile(), key=data.view.id+body.files['tuition-view.json'].content;
-  if(localStorage.getItem('tuitionViewLast')===key) return;
-  await gh('/gists/'+data.view.id,'PATCH',body);localStorage.setItem('tuitionViewLast',key);
+  const jobs=[];
+  if(data.view?.id) jobs.push([data.view.id,viewFile()]);
+  data.students.forEach(s=>Object.entries(s.shares||{}).forEach(([pid,x])=>{const p=person(s,pid);if(x.id&&p&&!p.end&&!s.archived) jobs.push([x.id,asFile(portalData(s,p,x))]);}));
+  for(const [id,body] of jobs){try{await patchIfChanged(id,body);}catch(e){console.warn('Share not updated',e.message);}}
 }
+async function removeGist(id){
+  const r=await fetch('https://api.github.com/gists/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+localStorage.getItem(TOKEN)}}).catch(()=>null);
+  return !!r&&(r.ok||r.status===404);
+}
+let po;
+const poOptions=()=>({results:$('poResults').checked,guardian:$('poGuardian').checked});
+async function shareLink(url){
+  try{if(navigator.share) await navigator.share({title:'Tuition schedule',url});else prompt('Copy this link',url);}
+  catch(e){if(e.name!=='AbortError') prompt('Copy this link',url);}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-portal]');if(!b) return;
+  const s=student(infoId);po={s,p:person(s,b.dataset.portal)};const x=s.shares?.[po.p.id]||{};
+  $('poTitle').textContent=po.p.name;$('poResults').checked=!!x.results;$('poGuardian').checked=!!x.guardian;$('portalBox').showModal();
+});
+$('poSend').onclick=async()=>{
+  if(!localStorage.getItem(GIST)) return toast('Connect sync first, or use Download HTML.');
+  const s=student(po.s.id), p=po.p, opt=poOptions();
+  try{
+    let gid=s.shares?.[p.id]?.id;
+    const body=asFile(portalData(s,p,opt));
+    if(gid) await patchIfChanged(gid,body);else gid=(await gh('/gists','POST',{description:'Tuition portal (view only)',public:false,...body})).id;
+    s.shares={...s.shares,[p.id]:{id:gid,...opt}};save();
+    await shareLink(new URL('view.html?id='+gid,location.href).href);
+  }catch(e){toast('Could not share: '+e.message);}
+};
+$('poHtml').onclick=async()=>{
+  try{
+    const page=await (await fetch('view.html')).text(), json=JSON.stringify(portalData(student(po.s.id),po.p,poOptions())).replace(/</g,'\\u003c');
+    download('schedule-'+today()+'.html',page.replace('<script id="app">',()=>'<script>window.PORTAL_DATA='+json+'<\/script><script id="app">'),'text/html');
+  }catch{toast('Could not create the file. Try again online.');}
+};
+$('poStop').onclick=async()=>{
+  const s=student(po.s.id), x=s.shares?.[po.p.id];
+  if(!x?.id) return toast('This is not shared.');
+  if(!await removeGist(x.id)) return toast('Could not stop sharing. Try again.');
+  s.shares={...s.shares,[po.p.id]:{...x,id:''}};save();toast('Sharing stopped.');
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act=delStudent],[data-act=purge]');
+  if(b) Object.values(student(b.dataset.id)?.shares||{}).forEach(x=>x.id&&removeGist(x.id));
+},true);
 const viewLink=()=>new URL('view.html?id='+data.view.id,location.href).href;
 $('share').onclick=async()=>{
   if(!localStorage.getItem(GIST)) return toast('Connect sync first.');
@@ -1671,7 +1733,7 @@ $('studentForm').onsubmit=e=>{
     members=readMembers(start).map(x=>{const o=before.find(y=>y.id===x.id);const from=o&&o.start===oldStart?start:x.start;return {...x,start:from<start?start:from};});
     before.filter(o=>!members.some(x=>x.id===o.id)).forEach(o=>members.push({...o,end:o.end||nextMonth(m)}));
   }
-  Object.assign(s,{type,name:$('sName').value.trim(),members,start,notes:$('sNotes').value,check:false,phone:$('sPhone').value.trim()});
+  Object.assign(s,{type,name:$('sName').value.trim(),members,start,notes:$('sNotes').value,check:false,phone:$('sPhone').value.trim(),grade:$('sGrade').value.trim()});
   if(!editing) data.students.push(s);
   editing=null;e.target.reset();$('sType').disabled=false;setMembers();$('sStart').value=thisMonth();$('formTitle').textContent='Add student/batch';save();toast('Saved.');
 };
