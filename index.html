@@ -547,6 +547,18 @@
         .success .tick{background:var(--glass);border-radius:50%;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.2);margin:0}
         @keyframes fadeout{75%{opacity:1}to{opacity:0}}
         @media(prefers-reduced-motion:reduce){.success .tick circle,.success .tick path{stroke-dashoffset:0}}
+
+        body{font-family:Inter,'Hind Siliguri',system-ui,sans-serif}
+        #sideToggle{display:none}
+        @media(max-width:700px){nav.tabs .tab-btn{font-size:.62rem;padding:8px 0;min-width:0}}
+        @media(min-width:900px){
+          body{padding-left:230px}body.mini{padding-left:90px}
+          nav.tabs{position:fixed;left:12px;top:12px;bottom:12px;width:200px;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:12px;margin:0;border-radius:18px;z-index:50}
+          nav.tabs .tab-btn{display:flex;align-items:center;gap:10px;border:0;width:100%;text-align:left}
+          nav.tabs .tab-btn svg{margin:0;flex:none}
+          #sideToggle{display:block;margin-top:auto;background:none;border:0;color:inherit;font-size:1.3rem;cursor:pointer}
+          body.mini nav.tabs{width:66px;padding:12px 8px}body.mini .tab-btn{font-size:0!important;justify-content:center}
+        }
     </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d4ed8">
@@ -563,8 +575,10 @@
   <button class="tab-btn active" data-tab="home">Home</button>
   <button class="tab-btn" data-tab="calendar">Calendar</button>
   <button class="tab-btn" data-tab="students">Students</button>
-  <button class="tab-btn" data-tab="fees">Monthly Fees</button>
+  <button class="tab-btn" data-tab="fees">Finance</button>
+  <button class="tab-btn" data-tab="reports">Reports</button>
   <button class="tab-btn" data-tab="settings">Settings</button>
+<button type="button" id="sideToggle" aria-label="Collapse sidebar">«</button>
 </nav>
 
 <div class="tab-content active" id="home-tab">
@@ -643,6 +657,20 @@
   <div class="card"><h2>Payment history</h2><button type="button" class="btn btn-success" id="histPdf">Printable PDF</button><div id="payList"></div></div>
 </div>
 
+<div class="tab-content" id="reports-tab">
+  <div class="card"><h2>Report Center</h2><div class="form-group"><select id="repType" aria-label="Report"><option value="income">Monthly income</option><option value="expense">Monthly expense</option><option value="pay">Student-wise payments</option><option value="att">Attendance</option><option value="exam">Exam performance</option><option value="class">Class completion</option><option value="due">Outstanding dues</option></select></div>
+  <div class="form-group"><input type="month" id="repMonth" aria-label="Month"><select id="repWho" aria-label="Student"></select></div>
+  <div id="repView"></div>
+  <div class="quick"><button type="button" class="btn btn-primary" data-export="pdf">PDF</button><button type="button" class="btn btn-success" data-export="xlsx">Excel</button><button type="button" class="btn btn-primary" data-export="csv">CSV</button><button type="button" class="btn btn-primary" data-export="print">Print</button></div>
+  </div>
+  <div class="card"><h2>Report (PDF or image)</h2>
+    <div class="form-row">
+      <div class="form-group"><label>Report for</label><select id="rType"><option value="month">One month</option><option value="year">One year</option></select></div>
+      <div class="form-group"><label>Month (for a year report, any month of that year)</label><input type="month" id="rMonth"></div>
+    </div>
+    <div class="row"><button class="btn btn-primary" id="rPdf">Download PDF</button><button class="btn btn-success" id="rImg">Download image</button></div>
+  </div>
+</div>
 <div class="tab-content" id="settings-tab">
   <div class="card"><h2>Theme</h2><div class="swatches" id="swatches"></div>
     <div class="row"><button class="btn btn-primary" id="mode">Dark / Light</button></div>
@@ -653,13 +681,7 @@
     <button class="btn btn-success" id="icsAll">Add all classes to phone calendar</button>
     <p class="session-type" style="margin-top:8px">Browser notifications work only while this app is open. For a reminder when it is closed, add the class to your phone calendar.</p>
   </div>
-  <div class="card"><h2>Report (PDF or image)</h2>
-    <div class="form-row">
-      <div class="form-group"><label>Report for</label><select id="rType"><option value="month">One month</option><option value="year">One year</option></select></div>
-      <div class="form-group"><label>Month (for a year report, any month of that year)</label><input type="month" id="rMonth"></div>
-    </div>
-    <div class="row"><button class="btn btn-primary" id="rPdf">Download PDF</button><button class="btn btn-success" id="rImg">Download image</button></div>
-  </div>
+  
   <div class="card"><h2>Sync between devices</h2>
     <p class="session-type" id="syncState"></p>
     <div class="form-group"><label>GitHub token (only "gist" permission)</label><input type="password" id="token" autocomplete="off"></div>
@@ -692,12 +714,7 @@
   <div class="form-group"><input type="number" min="0" step="any" id="aAmount" placeholder="Amount ৳" required></div>
   <div class="form-group"><input type="month" id="aMonth" aria-label="Month" required></div><div id="aList"></div>
   <div class="row"><button class="btn btn-success">Save</button><button type="button" class="btn btn-danger" onclick="adjBox.close()">Close</button></div></form></dialog>
-<dialog id="repBox"><h2>Report Center</h2>
-  <div class="form-group"><select id="repType" aria-label="Report"><option value="income">Monthly income</option><option value="expense">Monthly expense</option><option value="pay">Student-wise payments</option><option value="att">Attendance</option><option value="exam">Exam performance</option><option value="class">Class completion</option><option value="due">Outstanding dues</option></select></div>
-  <div class="form-group"><input type="month" id="repMonth" aria-label="Month"><select id="repWho" aria-label="Student"></select></div>
-  <div id="repView"></div>
-  <div class="quick"><button type="button" class="btn btn-primary" data-export="pdf">PDF</button><button type="button" class="btn btn-success" data-export="xlsx">Excel</button><button type="button" class="btn btn-primary" data-export="csv">CSV</button><button type="button" class="btn btn-primary" data-export="print">Print</button></div>
-  <div class="row"><button type="button" class="btn btn-danger" onclick="repBox.close()">Close</button></div></dialog>
+
 <dialog id="portalBox"><h2 id="poTitle"></h2>
   <label><input type="checkbox" id="poResults" style="width:auto"> Share attendance, exam results and chapters</label><br>
   <label><input type="checkbox" id="poGuardian" style="width:auto"> Share guardian phone number</label>
@@ -1075,6 +1092,11 @@ function report(){
   return {type,head,rows,title,name:'report-'+type+'-'+(monthly?m:today())};
 }
 const table=r=>`<div style="overflow:auto;max-height:40vh"><table class="rep"><tr>${r.head.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${r.rows.map(x=>`<tr>${x.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function openReports(){
+  const who=$('repWho').value;if(!$('repMonth').value) $('repMonth').value=thisMonth();
+  $('repWho').innerHTML='<option value="">All students</option>'+data.students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('repWho').value=data.students.some(s=>s.id===who)?who:'';showReport();
+}
 function showReport(){
   const t=$('repType').value;$('repMonth').style.display=['pay','due'].includes(t)?'none':'';$('repWho').style.display=t==='expense'?'none':'';
   if(t==='expense') $('repWho').value='';
@@ -1113,7 +1135,7 @@ document.addEventListener('click',e=>{
   if(k==='pdf') paperPdf(r.name,r.title,[r.head,...r.rows]);
   if(k==='xlsx') saveBlob(r.name+'.xlsx',xlsx(r));
   if(k==='csv') download(r.name+'.csv',csv(r),'text/csv');
-  if(k==='print'){$('printArea').innerHTML=`<h2>${esc(r.title)}</h2>`+table(r);$('repBox').close();window.print();}
+  if(k==='print'){$('printArea').innerHTML=`<h2>${esc(r.title)}</h2>`+table(r);window.print();}
 });
 // Things that need attention, worked out from the saved data
 function notices(){
@@ -1131,7 +1153,8 @@ function success(){
   d.innerHTML='<svg class="tick" viewBox="0 0 52 52" width="96"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg>';
   document.body.append(d);setTimeout(()=>d.remove(),1400);
 }
-const ICONS={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+if(localStorage.getItem('tuitionMini')) document.body.classList.add('mini');
+const ICONS={reports:'<path d="M3 3v18h18M7 15l4-4 3 3 6-7"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   students:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 6"/>',fees:'<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/>',
   settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>'};
 document.querySelectorAll('.tab-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.dataset.tab]||''}</svg>`));
@@ -1284,7 +1307,7 @@ document.addEventListener('click',e=>{
     if(k==='student'){goTab('students');$('sName').focus();}
     if(k==='class'){selected=today();render();goTab('calendar');const f=$('classForm').closest('details');f.open=true;f.scrollIntoView({behavior:'smooth'});}
     if(k==='pay') goTab('fees');
-    if(k==='reports'){$('repMonth').value=thisMonth();$('repWho').innerHTML='<option value="">All students</option>'+data.students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');showReport();$('repBox').showModal();}
+    if(k==='reports') goTab('reports');
     if(k==='exam') detail('Choose a student',data.students.filter(s=>!s.archived).map(s=>line(esc(s.name),'›',prof(s.id))).join(''));
   }
 });
@@ -1321,6 +1344,8 @@ function slide(cls){const c=$('cal');c.classList.remove('left','right');void c.o
 $('prev').addEventListener('click',()=>slide('right'));$('next').addEventListener('click',()=>slide('left'));
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-tab=home]')) countUp();
+  if(e.target.closest('[data-tab=reports]')) openReports();
+  if(e.target.closest('#sideToggle')){document.body.classList.toggle('mini');localStorage.setItem('tuitionMini',document.body.classList.contains('mini')?'1':'');}
   if(e.target.closest('[data-tab=fees]')){$('bars').dataset.k='';extras();countUp();}
   const b=e.target.closest('.btn');if(!b) return;
   const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='ripple';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.append(s);setTimeout(()=>s.remove(),500);
@@ -1380,7 +1405,7 @@ function sendClass(list){
   if(s.type!=='batch'&&!num) toast('No phone saved, so choose the chat in WhatsApp.');
   window.open('https://wa.me/'+num+'?text='+encodeURIComponent(classMessage(list)),'_blank');
 }
-const THEMES={'Midnight Pro':['#6366f1','#4338ca'],'Minimal Emerald':['#047857','#065f46'],Aurora:['#635BDB','#8B5CF6'],Blue:['#2563eb','#1d4ed8'],Purple:['#7c3aed','#5b21b6'],Green:['#059669','#047857'],Rose:['#e11d48','#9f1239'],Orange:['#ea580c','#9a3412']};
+const THEMES={Indigo:['#4f46e5','#3730a3'],'Midnight Pro':['#6366f1','#4338ca'],'Minimal Emerald':['#047857','#065f46'],Aurora:['#635BDB','#8B5CF6'],Blue:['#2563eb','#1d4ed8'],Purple:['#7c3aed','#5b21b6'],Green:['#059669','#047857'],Rose:['#e11d48','#9f1239'],Orange:['#ea580c','#9a3412']};
 function applyTheme(){
   let name=localStorage.getItem('tuitionTheme');if(!THEMES[name]) name=localStorage.getItem('tuitionMode')==='dark'?'Midnight Pro':'Minimal Emerald';
   const dark=localStorage.getItem('tuitionMode')==='dark', root=document.documentElement, [a,b]=THEMES[name];
