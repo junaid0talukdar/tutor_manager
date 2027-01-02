@@ -1888,8 +1888,8 @@ dash=function(){
   const list=[...data.schedule.filter(c=>c.date===t),...data.sessions.filter(c=>c.date===t).map(c=>({...c,taught:true}))].sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
   const left=list.filter(c=>!c.taught&&!c.status).length;
   hello.innerHTML=`<h2>${h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night'}</h2><div>${now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><div>${list.length} ${list.length===1?"class":"classes"} today • ${left} remaining</div>`;
-  $('dToday').innerHTML=list.map(c=>`<div class="tcls"><div><button type="button" class="namebtn" data-act="info" data-id="${esc(c.studentId)}">${who(c)} ›</button><small>${info_(c)}</small></div><div>${c.taught?'✓ Done':c.status?esc(c.status):btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start')+' '+btn('done',c.id,'Completed','success')}</div></div>`).join('')||empty('No classes today.');
-  $('dNext').innerHTML=upcoming().filter(c=>c.date>t).slice(0,5).map(c=>`<div class="tcls"><div><button type="button" class="namebtn" data-act="info" data-id="${esc(c.studentId)}">${who(c)} ›</button><small>${esc(c.date)} • ${info_(c)}</small></div></div>`).join('')||empty('Nothing scheduled after today.');
+  $('dToday').innerHTML=list.map(c=>`<div class="tcls" role="button" tabindex="0" data-open="${esc(c.date)}" data-class="${esc(c.id)}"><div><b>${who(c)} ›</b><small>${info_(c)}</small></div><div>${c.taught?'✓ Done':c.status?esc(c.status):btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start')+' '+btn('done',c.id,'Completed','success')}</div></div>`).join('')||empty('No classes today.');
+  $('dNext').innerHTML=upcoming().filter(c=>c.date>t).slice(0,5).map(c=>`<div class="tcls" role="button" tabindex="0" data-open="${esc(c.date)}" data-class="${esc(c.id)}"><div><b>${who(c)} ›</b><small>${esc(c.date)} • ${info_(c)}</small></div></div>`).join('')||empty('Nothing scheduled after today.');
 };
 dash();
 })();
@@ -2126,6 +2126,80 @@ b.onclick=()=>{
   const edit=[...document.querySelectorAll('[data-act=edit]')].find(x=>x.dataset.id===id);
   if(edit) edit.click();else toast('Restore this student before editing.');
 };
+})();
+</script>
+<style>
+.tcls[data-open]{cursor:pointer}.tcls[data-open]:active{opacity:.6}
+.flash{animation:flash 1.6s ease-out}@keyframes flash{0%,50%{box-shadow:0 0 0 3px var(--primary)}}
+.card.fold>h2,.card.fold>.cal-head h2{cursor:pointer;user-select:none}
+.card.fold>h2::after,.card.fold>.cal-head h2::after{content:' ▾';opacity:.5;float:right}
+.card.fold>.cal-head h2::after{float:none}
+.card.shut>:not(h2):not(.cal-head){display:none!important}
+.card.shut>h2,.card.shut>.cal-head,details.card:not([open])>summary{margin-bottom:0}
+.card.shut>h2::after,.card.shut>.cal-head h2::after{content:' ▸'}
+</style>
+<script>
+// Tap a class on Home: open that date in Calendar and highlight the class
+(()=>{
+const show=el=>el?.closest('.card')?.classList.remove('shut');
+function openClass(row){
+  selected=row.dataset.open;view=new Date(selected+'T00:00');view.setDate(1);render();goTab('calendar');show($('dayList'));
+  const item=[...$('dayList').querySelectorAll('[data-id]')].find(x=>x.dataset.id===row.dataset.class)?.closest('.session-item');
+  (item||$('dayTitle')).scrollIntoView({behavior:'smooth',block:'center'});item?.classList.add('flash');
+}
+document.addEventListener('click',e=>{
+  const row=e.target.closest('[data-open]');
+  if(row&&!e.target.closest('button')) openClass(row);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-open]')) openClass(e.target);});
+
+// Every section can be folded; the choice is remembered on this device
+const KEY_FOLD='tuitionFolded';
+let folded={};try{folded=JSON.parse(localStorage.getItem(KEY_FOLD))||{};}catch{}
+const title=card=>card.querySelector(':scope>h2, :scope>.cal-head h2, :scope>summary');
+const name=card=>card.closest('.tab-content').id+':'+(card.id||card.querySelector('[id]')?.id||title(card).textContent.replace(/[\d-]+/g,''));
+const remember=(card,shut)=>{folded[name(card)]=shut;try{localStorage.setItem(KEY_FOLD,JSON.stringify(folded));}catch{}};
+const seen=new WeakSet();
+function apply(){
+  document.querySelectorAll('.tab-content .card').forEach(card=>{
+    if(seen.has(card)||!title(card)) return;
+    seen.add(card);
+    const saved=folded[name(card)];
+    if(card.tagName==='DETAILS'){if(saved!==undefined) card.open=!saved;card.addEventListener('toggle',()=>remember(card,!card.open));}
+    else{card.classList.add('fold');card.classList.toggle('shut',!!saved);}
+  });
+}
+document.addEventListener('click',e=>{
+  const h2=e.target.closest('.card.fold>h2, .card.fold>.cal-head h2');
+  if(h2){const card=h2.closest('.card');remember(card,card.classList.toggle('shut'));}
+  // shortcuts must open the section they jump to
+  const jump=e.target.closest('[data-go],[data-act=edit],[data-day]');
+  if(jump) setTimeout(()=>{
+    const go=jump.dataset.go;
+    if(go==='student'||jump.dataset.act==='edit') show($('studentForm'));
+    if(go==='pay') show($('feeList'));
+    if(go==='class') show($('classForm'));
+    if(jump.dataset.day) show($('dayList'));
+  });
+},true);
+new MutationObserver(apply).observe(document.querySelector('.container'),{childList:true,subtree:true});
+apply();
+})();
+</script>
+<style>
+.bell.mode-btn{right:52px}
+header h1{padding-right:104px}
+@media(max-width:420px){header h1{font-size:1.35rem;text-align:left}}
+</style>
+<script>
+// Dark / light button beside the bell
+(()=>{
+const b=document.createElement('button');b.type='button';b.className='bell mode-btn';b.id='modeBtn';
+$('bell').before(b);
+const icon=()=>{const dark=document.documentElement.dataset.mode==='dark';b.textContent=dark?'☀️':'🌙';b.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');};
+b.onclick=()=>$('mode').click();
+new MutationObserver(icon).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']});
+icon();
 })();
 </script>
 </body>
