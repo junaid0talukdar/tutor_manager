@@ -559,7 +559,22 @@
           #sideToggle{display:block;margin-top:auto;background:none;border:0;color:inherit;font-size:1.3rem;cursor:pointer}
           body.mini nav.tabs{width:66px;padding:12px 8px}body.mini .tab-btn{font-size:0!important;justify-content:center}
         }
-    </style>
+    
+/* Glass and depth */
+.card,.stat-card,dialog{box-shadow:0 1px 2px rgba(15,23,42,.08),0 12px 32px rgba(15,23,42,.12),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(15,23,42,.06)}
+.stat-card,.student-item,.cls{transition:transform .2s,box-shadow .2s}
+@media(hover:hover){.stat-card:hover,.student-item:hover,.cls:hover{transform:translateY(-3px);box-shadow:0 18px 36px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.4)}}
+.stat-card:active,.student-item:active{transform:scale(.98)}
+dialog::backdrop{background:rgba(15,23,42,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+dialog[open]{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform:scale(.94)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}.stat-card,.student-item,.cls{transition:none;transform:none!important}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools select,.tools button,.ptabs button{width:auto;min-height:40px;padding:6px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);color:inherit;font:inherit}
+#studentList.as-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.as-grid .student-item{flex-direction:column;align-items:stretch;margin:0}
+.f-hide{display:none!important}.ptabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.ptabs button.on{background:var(--primary);color:#fff}
+@media print{.tools,.ptabs{display:none}}
+#hello h2{margin:0;font-size:1.4rem}#todayCard{border:2px solid var(--primary)}
+.tcls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--edge)}.tcls small{display:block;opacity:.75}
+</style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d4ed8">
 <link rel="icon" href="app-icon-192.png">
@@ -1444,7 +1459,7 @@ function showInfo(){
   const all=data.sessions.filter(c=>c.studentId===s.id);
   const list=all.filter(c=>c.date.startsWith(m)).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
   const days=new Set(list.map(c=>c.date)).size;
-  const planned=data.schedule.filter(c=>c.studentId===s.id&&c.date.startsWith(m)).length;
+  const planned=data.schedule.filter(c=>c.studentId===s.id&&c.date.startsWith(m)&&!c.status).length;
   $('infoTitle').textContent=s.name;
   $('infoBody').innerHTML=`<div class="stat-card"><div class="value">${days} days</div><div class="label">Taught this month (${list.length} classes) • ${planned} still scheduled</div></div>
   <p><b>Total taught:</b> ${new Set(all.map(c=>c.date)).size} days</p>
@@ -1808,6 +1823,71 @@ $('clear').onclick=()=>{if(prompt('This deletes ALL data, on every synced device
 $('feeMonth').value=$('sStart').value=thisMonth();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 localStorage.setItem(KEY,JSON.stringify(data)); render(); setTimeout(sync); checkReminders(); setInterval(checkReminders,30000);
+</script>
+<script>
+(()=>{
+const list=$('studentList'),tools=document.createElement('div');tools.className='tools';
+tools.innerHTML='<select id="fStat" aria-label="Filter students"><option value="active">Active</option><option value="old">Archived</option><option value="all">All</option></select><select id="fSort" aria-label="Sort students"><option value="name">Name</option><option value="due">Highest due</option><option value="new">Newest start</option></select><button type="button" id="fView">Grid / List</button>';
+const none=document.createElement('p');none.textContent='No students in this filter.';
+list.before(tools,none);
+const watch=new MutationObserver(()=>arrange());
+function arrange(){
+  watch.disconnect();
+  const f=$('fStat').value,by=$('fSort').value;
+  const items=[...list.querySelectorAll('.student-item')].map(n=>({n,s:student(n.querySelector('[data-id]')?.dataset.id)})).filter(x=>x.s);
+  items.sort((a,b)=>by==='due'?totalDue(b.s)-totalDue(a.s):by==='new'?String(b.s.start).localeCompare(String(a.s.start)):a.s.name.localeCompare(b.s.name));
+  items.forEach(x=>{x.n.classList.toggle('f-hide',f!=='all'&&(f==='old')!==!!x.s.archived);list.append(x.n);});
+  none.hidden=items.some(x=>!x.n.classList.contains('f-hide'));
+  watch.observe(list,{childList:true});
+}
+$('fStat').onchange=$('fSort').onchange=arrange;
+$('fView').onclick=()=>{const g=list.classList.toggle('as-grid');try{localStorage.setItem('tuitionGrid',g?'1':'0');}catch{}};
+try{list.classList.toggle('as-grid',localStorage.getItem('tuitionGrid')==='1');}catch{}
+arrange();
+
+let tab='Overview';
+const base=showInfo, item=(a,b)=>`<div class="payer"><span>${a}</span><b>${b}</b></div>`;
+showInfo=function(){
+  base();
+  const s=student(infoId);if(!s) return;
+  const box=$('infoBody'),month=box.innerHTML,mine=x=>x.studentId===s.id,late=(a,b)=>b.date.localeCompare(a.date);
+  const done=data.sessions.filter(mine),other=data.schedule.filter(c=>mine(c)&&c.status),pays=data.payments.filter(mine).sort(late),marks=data.marks.filter(mine).sort(late);
+  const pages={
+    Overview:()=>[['Class / grade',s.grade],['Phone',s.phone],['Subjects',[...new Set(done.map(c=>c.subject).filter(Boolean))].join(', ')],['Monthly fee',money(feeFor(s,thisMonth()))],['Joined',s.start],['Total due',money(totalDue(s))],['Students',s.members?.map(m=>m.name).join(', ')],['Status',s.archived?'Archived':'Active']].filter(x=>x[1]).map(([a,b])=>item(a,esc(b))).join(''),
+    Month:()=>month,
+    Classes:()=>item('Completed',done.length)+item('Missed',other.filter(c=>c.status==='Missed').length)+item('Cancelled',other.filter(c=>c.status==='Cancelled').length)+[...done,...other].sort(late).map(c=>item(`${esc(c.date)} ${t12(c.time)}<br><small>${esc(c.topics||'')}</small>`,esc(c.status||'Done'))).join(''),
+    Payments:()=>item('Total due',money(totalDue(s)))+(pays.map(p=>item(`${esc(p.date)} • for ${esc(p.month)}<br><small>${esc(payName(p))}</small>`,money(p.amount))).join('')||empty('No payments yet.')),
+    Homework:()=>done.filter(c=>c.homework).sort(late).map(c=>item(`${esc(c.date)} ${esc(c.subject||'')}<br><small>${esc(c.homework)}</small>`,'Assigned')).join('')||empty('No homework recorded yet.'),
+    Exams:()=>marks.map(k=>item(`${esc(k.date)} • ${esc(k.title||'')}<br><small>${esc(k.who||'')} ${esc(k.subject||'')}</small>`,`${esc(k.got)}/${esc(k.total)} (${Math.round(k.got*100/k.total)}%)`)).join('')||empty('No exam results yet.')};
+  const draw=()=>{
+    box.innerHTML='<div class="ptabs">'+Object.keys(pages).map(k=>`<button type="button" data-p="${k}" class="${k===tab?'on':''}">${k}</button>`).join('')+'</div>'+pages[tab]();
+    $('infoMonth').hidden=tab!=='Month';
+    box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{tab=b.dataset.p;draw();});
+  };
+  draw();
+};
+$('infoMonth').onchange=showInfo;
+})();
+</script>
+<script>
+(()=>{
+const home=$('home-tab'),stats=$('stats'),today_=$('dToday').closest('.card');
+const hello=document.createElement('div');hello.className='card';hello.id='hello';
+const next=document.createElement('div');next.className='card';next.innerHTML='<h2>Upcoming classes</h2><div id="dNext"></div>';
+today_.id='todayCard';home.prepend(hello,today_);today_.after(stats);stats.after(next);
+const who=c=>esc(nameOf(c.studentId)),info_=c=>`${t12(c.time)||'--:--'} • ${esc(c.subject||c.topics||'No subject')} • ${c.actual||c.dur||60} min`;
+const base=dash;
+dash=function(){
+  base();
+  const t=today(),now=new Date(),h=now.getHours();
+  const list=[...data.schedule.filter(c=>c.date===t),...data.sessions.filter(c=>c.date===t).map(c=>({...c,taught:true}))].sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+  const left=list.filter(c=>!c.taught&&!c.status).length;
+  hello.innerHTML=`<h2>${h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night'}</h2><div>${now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><div>${list.length} classes today • ${left} remaining</div>`;
+  $('dToday').innerHTML=list.map(c=>`<div class="tcls"><div><b>${who(c)}</b><small>${info_(c)}</small></div><div>${c.taught?'✓ Done':c.status?esc(c.status):btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start')+' '+btn('done',c.id,'Completed','success')}</div></div>`).join('')||empty('No classes today.');
+  $('dNext').innerHTML=upcoming().filter(c=>c.date>t).slice(0,5).map(c=>`<div class="tcls"><div><b>${who(c)}</b><small>${esc(c.date)} • ${info_(c)}</small></div></div>`).join('')||empty('Nothing scheduled after today.');
+};
+dash();
+})();
 </script>
 </body>
 </html>
