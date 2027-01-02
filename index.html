@@ -576,6 +576,7 @@ dialog[open]{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform
 .tcls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--edge)}.tcls small{display:block;opacity:.75}
 .session-details{white-space:pre-line}
 .days{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.days input{width:auto}
+.namebtn{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:var(--primary);cursor:pointer;text-align:left}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d4ed8">
@@ -1887,8 +1888,8 @@ dash=function(){
   const list=[...data.schedule.filter(c=>c.date===t),...data.sessions.filter(c=>c.date===t).map(c=>({...c,taught:true}))].sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
   const left=list.filter(c=>!c.taught&&!c.status).length;
   hello.innerHTML=`<h2>${h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night'}</h2><div>${now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><div>${list.length} ${list.length===1?"class":"classes"} today • ${left} remaining</div>`;
-  $('dToday').innerHTML=list.map(c=>`<div class="tcls"><div><b>${who(c)}</b><small>${info_(c)}</small></div><div>${c.taught?'✓ Done':c.status?esc(c.status):btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start')+' '+btn('done',c.id,'Completed','success')}</div></div>`).join('')||empty('No classes today.');
-  $('dNext').innerHTML=upcoming().filter(c=>c.date>t).slice(0,5).map(c=>`<div class="tcls"><div><b>${who(c)}</b><small>${esc(c.date)} • ${info_(c)}</small></div></div>`).join('')||empty('Nothing scheduled after today.');
+  $('dToday').innerHTML=list.map(c=>`<div class="tcls"><div><button type="button" class="namebtn" data-act="info" data-id="${esc(c.studentId)}">${who(c)} ›</button><small>${info_(c)}</small></div><div>${c.taught?'✓ Done':c.status?esc(c.status):btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start')+' '+btn('done',c.id,'Completed','success')}</div></div>`).join('')||empty('No classes today.');
+  $('dNext').innerHTML=upcoming().filter(c=>c.date>t).slice(0,5).map(c=>`<div class="tcls"><div><button type="button" class="namebtn" data-act="info" data-id="${esc(c.studentId)}">${who(c)} ›</button><small>${esc(c.date)} • ${info_(c)}</small></div></div>`).join('')||empty('Nothing scheduled after today.');
 };
 dash();
 })();
@@ -2113,6 +2114,18 @@ $('rtApply').onclick=()=>{
 };
 document.querySelector('[data-tab=calendar]').addEventListener('click',list);
 list();render();paint();
+})();
+</script>
+<script>
+// Edit button inside the profile
+(()=>{
+const b=document.createElement('button');b.type='button';b.className='btn btn-success';b.id='infoEdit';b.textContent='Edit';
+$('infoBox').querySelector('[onclick="infoBox.close()"]').before(b);
+b.onclick=()=>{
+  const id=infoId;$('infoBox').close();goTab('students');
+  const edit=[...document.querySelectorAll('[data-act=edit]')].find(x=>x.dataset.id===id);
+  if(edit) edit.click();else toast('Restore this student before editing.');
+};
 })();
 </script>
 </body>
