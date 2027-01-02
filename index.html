@@ -516,6 +516,37 @@
         .line{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--edge);padding:12px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
         .line small{display:block;color:var(--gray-500)}
         @media(max-width:700px){nav.tabs .tab-btn{font-size:.72rem}}
+
+        .att{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.att select{width:auto}
+        .att-card{border:1px solid var(--edge);border-radius:16px;padding:12px;margin-bottom:8px}
+        .meter{height:8px;border-radius:9px;background:var(--gray-200);margin:8px 0;overflow:hidden}
+        .meter i{display:block;height:100%;background:#059669;animation:fill .7s ease-out}@keyframes fill{from{width:0}}
+        .warn-text{color:#d97706;font-weight:700}
+        #infoBox{max-height:90vh;overflow:auto}
+        .timer{font-size:2.4rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+        .rep{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:12px}.rep th,.rep td{border:1px solid var(--edge);padding:6px;text-align:left}
+        #repWho{margin-top:8px}#printArea{display:none}
+        @media print{body>*{display:none!important}body>#printArea{display:block!important;color:#000}#printArea div{max-height:none!important;overflow:visible!important}#printArea .rep td,#printArea .rep th{border-color:#999}}
+
+        :root{--page:#F8FAFC}:root[data-mode=dark]{--page:#0F172A}
+        :root[data-theme="Minimal Emerald"][data-mode=light]{--page:#F5F8F6;--edge:#dfe8e3}
+        :root[data-theme="Midnight Pro"][data-mode=dark]{--page:#090D1A;--gray-100:#090D1A;--card:#141A2B;--glass:#141A2B;--edge:#262F49}
+        body{background:var(--page)}
+        .card,.stat-card{border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05)}
+        .card{padding:16px;margin-bottom:16px}.form-group{margin-bottom:16px}
+        input,select,textarea{border-radius:12px;min-height:44px}
+        input[type=checkbox]{min-height:0}
+        header{position:relative}.bell{position:absolute;right:0;top:50%;translate:0 -50%;background:var(--glass);border:1px solid var(--edge);border-radius:50%;width:44px;height:44px;cursor:pointer;font-size:1.1rem}
+        .bell b{position:absolute;top:-4px;right:-4px;background:#dc2626;color:#fff;border-radius:99px;font-size:.65rem;padding:1px 6px}
+        header h1{padding-right:52px}
+        .tab-btn svg{display:block;width:20px;height:20px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+        .card,.stat-card,.btn,.line{transition:transform .15s,box-shadow .15s,opacity .15s}
+        @media(hover:hover){button.stat-card:hover{transform:translateY(-2px)}.line:hover{opacity:.75}}
+        details[open]>*:not(summary){animation:expand .25s ease-out}@keyframes expand{from{opacity:0;transform:translateY(-8px)}}
+        .success{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:fadeout 1.4s forwards}
+        .success .tick{background:var(--glass);border-radius:50%;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.2);margin:0}
+        @keyframes fadeout{75%{opacity:1}to{opacity:0}}
+        @media(prefers-reduced-motion:reduce){.success .tick circle,.success .tick path{stroke-dashoffset:0}}
     </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d4ed8">
@@ -525,7 +556,7 @@
 <body>
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="container">
-<header><h1>📚 Tuition Tracker</h1></header>
+<header><h1>📚 Tuition Tracker</h1><button type="button" class="bell" id="bell" aria-label="Notifications">🔔<b id="bellCount" hidden></b></button></header>
 <span id="badge" class="badge"></span>
 
 <nav class="tabs">
@@ -540,8 +571,16 @@
   <div class="pills" id="stats"></div>
   <div class="card"><h2>Quick actions</h2><div class="quick">
     <button class="btn btn-primary" data-go="student">＋ Add Student</button><button class="btn btn-primary" data-go="class">🗓 Schedule Class</button>
-    <button class="btn btn-success" data-go="pay">৳ Record Payment</button><button class="btn btn-primary" data-go="exam">📝 Add Exam</button></div></div>
+    <button class="btn btn-success" data-go="pay">৳ Record Payment</button><button class="btn btn-primary" data-go="exam">📝 Add Exam</button><button class="btn btn-primary" data-go="reports">📊 Report Center</button></div></div>
   <div class="card"><h2>Today's schedule</h2><div id="dToday"></div></div>
+  <div class="card"><h2>Attendance</h2><div id="dAtt"></div><button type="button" class="btn btn-primary" data-report>Monthly report</button></div>
+  <div class="card"><h2>Exams</h2><div id="dExams"></div>
+    <details id="examAdd"><summary>＋ Schedule exam</summary><form id="examForm">
+      <div class="form-group"><select id="xStudent" aria-label="Student or batch" required></select></div>
+      <div class="form-row"><div class="form-group"><input id="xSubject" placeholder="Subject" required></div><div class="form-group"><select id="xType" aria-label="Exam type"><option>Quiz</option><option>CT</option><option>Assignment</option><option>Final Exam</option></select></div></div>
+      <div class="form-row"><div class="form-group"><input type="date" id="xDate" aria-label="Exam date" required></div><div class="form-group"><input type="time" id="xTime" aria-label="Exam time"></div></div>
+      <div class="form-group"><input id="xTitle" placeholder="Syllabus / note (optional)"></div>
+      <button class="btn btn-primary">Save exam</button></form></details></div>
   <div class="card"><h2>Upcoming payments</h2><div id="dDue"></div></div>
   <div class="card"><h2>Recent activities</h2><div id="dRecent"></div></div>
 </div>
@@ -560,11 +599,14 @@
         <div class="form-group"><label>Time</label><input type="time" id="cTime" required></div>
         <div class="form-group"><label>Repeat weekly</label><select id="cRepeat"><option value="1">No</option><option value="4">4 weeks</option><option value="8">8 weeks</option><option value="12">12 weeks</option></select></div>
       </div>
-      <div class="form-group"><label>Topic (optional)</label><input id="cTopic"></div>
+      <div class="form-row"><div class="form-group"><label>Subject</label><input id="cSubject"></div><div class="form-group"><label>Duration (minutes)</label><input type="number" id="cDur" min="10" max="480" value="60" required></div></div>
+      <div class="form-group"><label>Topic (optional)</label><input id="cTopic"><small id="lastNote"></small></div>
       <button class="btn btn-primary">Add class</button>
     </form>
   </details>
-  <details class="card"><summary>Upcoming classes</summary><div id="upcoming"></div></details>
+  <div class="card"><h2>Class list</h2>
+    <div class="form-row"><div class="form-group"><select id="fView" aria-label="Show"><option value="week">Week of selected date</option><option value="up">Upcoming</option><option value="done">Completed</option><option value="Missed">Missed</option><option value="Cancelled">Cancelled</option></select></div>
+    <div class="form-group"><select id="fSub" aria-label="Subject"></select></div></div><div id="clist"></div></div>
 </div>
 
 <div class="tab-content" id="students-tab">
@@ -590,10 +632,14 @@
 <div class="tab-content" id="fees-tab">
   <div class="card"><h2>Monthly fees</h2>
     <div class="form-group"><label>Month</label><input type="month" id="feeMonth"></div>
-    <div id="feeList"></div>
+    <label><input type="checkbox" id="unpaidOnly" style="width:auto"> Unpaid students only</label><div id="feeList"></div>
   </div>
   <div class="card"><h2>Income, last 6 months</h2><div class="bars" id="bars"></div></div>
-  <div class="card"><h2>Payment history</h2><div id="payList"></div></div>
+  <div class="card"><h2>Expenses & profit</h2><div id="profit"></div>
+    <form id="expForm"><div class="form-group"><input id="eTitle" placeholder="Expense (transport, printing…)" required></div>
+      <div class="form-row"><div class="form-group"><input type="number" min="1" step="any" id="eAmount" placeholder="Amount ৳" required></div><div class="form-group"><input type="date" id="eDate" aria-label="Expense date" required></div></div>
+      <button class="btn btn-primary">Add expense</button></form><div id="expList"></div></div>
+  <div class="card"><h2>Payment history</h2><button type="button" class="btn btn-success" id="histPdf">Printable PDF</button><div id="payList"></div></div>
 </div>
 
 <div class="tab-content" id="settings-tab">
@@ -640,6 +686,17 @@
   <div class="form-group"><input type="date" id="mvDate" required></div><div class="form-group"><input type="time" id="mvTime" required></div>
   <div class="row"><button class="btn btn-success">Save</button><button type="button" class="btn btn-danger" onclick="mvBox.close()">Close</button></div></form></dialog>
 <dialog id="detailBox"><h2 id="dTitle"></h2><div id="dBody"></div><div class="row"><button type="button" class="btn btn-primary" onclick="detailBox.close()">Close</button></div></dialog>
+<dialog id="adjBox"><form id="adjForm"><h2 id="adjTitle"></h2>
+  <div class="form-group"><select id="aKind" aria-label="Type"><option value="discount">Discount for one month</option><option value="fee">Custom monthly fee from a month</option></select></div>
+  <div class="form-group"><input type="number" min="0" step="any" id="aAmount" placeholder="Amount ৳" required></div>
+  <div class="form-group"><input type="month" id="aMonth" aria-label="Month" required></div><div id="aList"></div>
+  <div class="row"><button class="btn btn-success">Save</button><button type="button" class="btn btn-danger" onclick="adjBox.close()">Close</button></div></form></dialog>
+<dialog id="repBox"><h2>Report Center</h2>
+  <div class="form-group"><select id="repType" aria-label="Report"><option value="income">Monthly income</option><option value="expense">Monthly expense</option><option value="pay">Student-wise payments</option><option value="att">Attendance</option><option value="exam">Exam performance</option><option value="class">Class completion</option><option value="due">Outstanding dues</option></select></div>
+  <div class="form-group"><input type="month" id="repMonth" aria-label="Month"><select id="repWho" aria-label="Student"></select></div>
+  <div id="repView"></div>
+  <div class="quick"><button type="button" class="btn btn-primary" data-export="pdf">PDF</button><button type="button" class="btn btn-success" data-export="xlsx">Excel</button><button type="button" class="btn btn-primary" data-export="csv">CSV</button><button type="button" class="btn btn-primary" data-export="print">Print</button></div>
+  <div class="row"><button type="button" class="btn btn-danger" onclick="repBox.close()">Close</button></div></dialog>
 <dialog id="payBox"><form id="payForm">
   <h2 id="payTitle"></h2>
   <div class="form-group"><label>Amount (৳)</label><input type="number" id="pAmount" min="1" required></div>
@@ -654,6 +711,7 @@
   <h3>Add exam mark</h3>
   <form id="markForm">
     <div class="form-group"><select id="mWho" aria-label="Student"></select></div>
+    <div class="form-row"><div class="form-group"><input id="mSubject" placeholder="Subject" required></div><div class="form-group"><select id="mType" aria-label="Exam type"><option>Quiz</option><option>CT</option><option>Assignment</option><option>Final Exam</option></select></div></div>
     <div class="form-group"><input id="mTitle" placeholder="Exam name" required></div>
     <div class="form-row"><div class="form-group"><input type="number" step="any" min="0" id="mGot" placeholder="Marks got" required></div><div class="form-group"><input type="number" step="any" min="1" id="mTotal" placeholder="Out of" required></div></div>
     <button class="btn btn-success">Save mark</button>
@@ -668,10 +726,12 @@
   <h2 id="recTitle"></h2>
   <div class="form-group"><label>What you taught</label><input id="rTopic"></div>
   <div class="form-group"><label>Homework</label><textarea id="rHome" rows="2"></textarea></div>
-  <div class="form-group" id="attBox"></div>
+  <div class="form-group"><label>Chapter completed</label><input id="rChapter"></div>
+  <div class="form-group"><label>Next class topic</label><input id="rNext"></div><div class="form-group" id="attBox"></div>
   <div class="row"><button class="btn btn-success">Save</button><button type="button" class="btn btn-primary" onclick="recBox.close()">Skip</button></div>
 </form></dialog>
 <div id="lockScreen" hidden><div class="card"><h2>🔒 Enter PIN</h2><input type="password" inputmode="numeric" id="pinIn"><div class="row"><button class="btn btn-primary" id="unlock">Unlock</button><button class="btn btn-danger" id="forgot">Forgot PIN</button></div></div></div>
+<div id="printArea"></div>
 <div class="notification" id="note" role="status"></div>
 <script>
 const KEY='tuitionTrackerData', $=id=>document.getElementById(id);
@@ -688,7 +748,7 @@ const btn=(act,id,text,cls='primary')=>`<button class="btn btn-sm btn-${cls}" da
 function clean(d){
   const id=v=>String(v??'').replace(/[^\w-]/g,''), num=v=>Number(v)||0, date=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:today();
   const month=(v,f)=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v)?v:f;
-  ['students','sessions','schedule','payments','marks'].forEach(k=>(d[k]||[]).forEach(x=>{
+  ['students','sessions','schedule','payments','marks','expenses','adjust','exams'].forEach(k=>(d[k]||[]).forEach(x=>{
     ['id','studentId','memberId'].forEach(f=>{if(x[f]!==undefined) x[f]=id(x[f]);});
     if(x.date!==undefined) x.date=date(x.date);
     if(x.time&&!/^\d\d:\d\d$/.test(x.time)) x.time='';
@@ -698,7 +758,9 @@ function clean(d){
     ['start','end'].forEach(f=>{if(x[f]) x[f]=month(x[f],thisMonth());});
     (x.fees||[]).forEach(f=>{f.from=month(f.from,thisMonth());f.amount=num(f.amount);});
     (x.members||[]).forEach(m=>{m.id=id(m.id);m.start=month(m.start,thisMonth());if(m.end) m.end=month(m.end,thisMonth());});
+    ['dur','actual'].forEach(f=>{if(x[f]!==undefined) x[f]=num(x[f]);});
     if(x.absent) x.absent=x.absent.map(id);
+    if(x.att) x.att=Object.fromEntries(Object.entries(x.att).map(([k,v])=>[id(k),['P','A','L','C'].includes(v)?v:'P']));
   }));
   if(d.view) d.view.id=id(d.view.id);
   if(d.live){d.live.cid=id(d.live.cid);d.live.since=num(d.live.since);}
@@ -706,7 +768,7 @@ function clean(d){
   return d;
 }
 function migrate(d){
-  d=Object.assign({students:[],sessions:[],schedule:[],payments:[],marks:[],remind:30},d);
+  d=Object.assign({students:[],sessions:[],schedule:[],payments:[],marks:[],expenses:[],adjust:[],exams:[],remind:30},d);
   d.students.forEach(s=>{
     if(s.type==='batch'&&!s.members){
       s.members=(s.batchStudents||[]).map(name=>({id:uid(),name,start:s.start||thisMonth()})); s.check=true;
@@ -733,10 +795,16 @@ const nextMonth=m=>{const [y,n]=m.split('-').map(Number);return n===12?`${y+1}-0
 const payers=s=>s.type==='batch'?(s.members||[]):[{id:'',name:s.name,start:s.start}];
 const active=(s,p,m)=>m>=p.start&&!(p.end&&m>=p.end)&&!(s.end&&m>=s.end);
 const paidFor=(s,p,m)=>data.payments.filter(x=>x.studentId===s.id&&x.month===m&&(s.type!=='batch'||x.memberId===p.id)).reduce((t,x)=>t+x.amount,0);
+// Member's own fee (from a month onwards) and one-month discounts
+const adjusts=(s,p)=>data.adjust.filter(a=>a.studentId===s.id&&(a.memberId||'')===p.id);
+function payFee(s,p,m){
+  const all=adjusts(s,p), own=all.filter(a=>a.kind==='fee'&&a.month<=m).sort((a,b)=>a.month.localeCompare(b.month)||(a.u||0)-(b.u||0)).pop();
+  return Math.max(0,(own?own.amount:feeFor(s,m))-all.filter(a=>a.kind==='discount'&&a.month===m).reduce((t,a)=>t+a.amount,0));
+}
 function owes(s,p,m){
   let credit=0, due=0;
   for(let k=p.start>s.start?p.start:s.start;k<=m;k=nextMonth(k)){
-    const have=paidFor(s,p,k)+credit, fee=active(s,p,k)?feeFor(s,k):0;
+    const have=paidFor(s,p,k)+credit, fee=active(s,p,k)?payFee(s,p,k):0;
     due=Math.max(0,fee-have);credit=Math.max(0,have-fee);
     if(k===m) return due;
   }
@@ -754,7 +822,7 @@ function totalDue(s){
 }
 const payName=p=>nameOf(p.studentId)+(p.memberName?' – '+p.memberName:'');
 function toast(t){const n=$('note');n.textContent=t;n.className='notification show success';setTimeout(()=>n.className='notification',3000);}
-const LISTS=['students','sessions','schedule','payments','marks'];
+const LISTS=['students','sessions','schedule','payments','marks','expenses','adjust','exams'];
 const bare=x=>JSON.stringify({...x,u:0,notified:0});
 // Note what changed or was deleted, so that devices can be merged safely
 function stamp_changes(){
@@ -772,8 +840,8 @@ const sortKey=c=>c.date+(c.time||'');
 const upcoming=()=>data.schedule.filter(c=>!c.status&&c.date>=today()).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
 
 function classRow(c,done){
-  return `<div class="session-item ${done?'paid':'future'}"><b>${esc(nameOf(c.studentId))}</b><div class="session-details">${c.date} ${esc(c.time||'')} ${c.status?'<b>• '+c.status+'</b>':c.moved?'• Rescheduled':''} ${c.topics?'• '+esc(c.topics):''}${c.homework?'<br>📝 '+esc(c.homework):''}</div><div class="row">${
-    done?btn('record',c.id,'Homework / Attendance')+btn('update',c.id,'Send update','wa')+btn('delDone',c.id,'Delete','danger'):(c.date===today()?btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start tuition'):'')+btn('done',c.id,'Completed','success')+(c.status?'':btn('cancel',c.id,'Cancelled (tutor)','warn')+btn('miss',c.id,'Missed (student)','warn'))+btn('move',c.id,'Reschedule')+btn('waClass',c.id,'WhatsApp','wa')+btn('gcal',c.id,'Google Calendar')+btn('ics',c.id,'Phone reminder')+btn('delPlan',c.id,'Remove','danger')}</div></div>`;
+  return `<div class="session-item ${done?'paid':'future'}"><b>${esc(nameOf(c.studentId))}</b><div class="session-details">${c.date} ${t12(c.time)} ${c.status?'<b>• '+c.status+'</b>':c.moved?'• Rescheduled':''} ${c.topics?'• '+esc(c.topics):''}${c.subject?'<br>📚 '+esc(c.subject):''} ⏱ ${c.actual||c.dur||60} min${c.reason?'<br>Reason: '+esc(c.reason):''}${c.homework?'<br>📝 '+esc(c.homework):''}</div><div class="row">${
+    done?btn('record',c.id,'Homework / Attendance')+btn('update',c.id,'Send update','wa')+(c.homework?btn('waHome',c.id,'Send homework','wa'):'')+btn('delDone',c.id,'Delete','danger'):(c.date===today()?btn('start',c.id,data.live?.cid===c.id?'In tuition…':'Start tuition'):'')+btn('done',c.id,'Completed','success')+(c.status?'':btn('cancel',c.id,'Cancelled (tutor)','warn')+btn('miss',c.id,'Missed (student)','warn'))+btn('move',c.id,'Reschedule')+btn('waClass',c.id,'WhatsApp','wa')+btn('gcal',c.id,'Google Calendar')+btn('ics',c.id,'Phone reminder')+btn('delPlan',c.id,'Remove','danger')}</div></div>`;
 }
 function render(){
   const month=thisMonth();
@@ -788,32 +856,32 @@ function render(){
   }
   $('cal').innerHTML=cells;
   $('dayTitle').textContent=new Date(selected+'T00:00').toDateString();
-  $('dayList').innerHTML=data.schedule.filter(c=>c.date===selected).map(c=>classRow(c)).join('')+data.sessions.filter(c=>c.date===selected).map(c=>classRow(c,true)).join('')+data.payments.filter(p=>p.date===selected).map(p=>`<div class="session-item paid"><b>${esc(payName(p))}</b><div class="session-details">Paid ${money(p.amount)} for ${p.month}</div></div>`).join('')||empty('Nothing on this day.');
-  $('upcoming').innerHTML=upcoming().slice(0,10).map(c=>classRow(c)).join('')||empty('No upcoming classes.');
+  $('dayList').innerHTML=allClasses().filter(c=>c.date===selected).map(c=>classRow(c,c.taught)).join('')+data.payments.filter(p=>p.date===selected).map(p=>`<div class="session-item paid"><b>${esc(payName(p))}</b><div class="session-details">Paid ${money(p.amount)} for ${p.month}</div></div>`).join('')||empty('Nothing on this day.');
+  
 
   const chosen=$('cStudent').value;
   $('cStudent').innerHTML=data.students.filter(s=>!s.archived).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')||'<option value="">Add a student first</option>';
   if(student(chosen)) $('cStudent').value=chosen;
 
-  $('studentList').innerHTML=data.students.map(s=>`<div class="student-item"><div class="student-info"><h3>${esc(s.name)}</h3><p>${money(feeFor(s,month<s.start?s.start:month))}/month${s.type==='batch'?' per student':''} • due ${money(totalDue(s))}</p>${s.members?.length?`<p>${s.members.filter(x=>!x.end).map(x=>esc(x.name)).join('<br>')}</p>`:''}${s.check?`<p style="color:var(--danger)">Press Edit, check the fee${s.type==='batch'?' (it is now per student)':''}, then Save.</p>`:''}</div><div class="student-actions">${btn('info',s.id,'Details','success')}${s.archived?'<b>Archived</b>'+btn('restore',s.id,'Restore')+btn('purge',s.id,'Delete forever','danger'):btn('edit',s.id,'Edit')+btn('delStudent',s.id,'Delete','danger')}</div></div>`).join('')||empty('No students yet.');
+  $('studentList').innerHTML=data.students.map(s=>`<div class="student-item"><div class="student-info"><h3>${esc(s.name)}</h3><p>${money(feeFor(s,month<s.start?s.start:month))}/month${s.type==='batch'?' per student':''} • due ${money(totalDue(s))}</p>${s.members?.length?`<p>${s.members.filter(x=>!x.end).map(x=>esc(x.name)).join('<br>')}</p>`:''}${s.check?`<p style="color:var(--danger)">Press Edit, check the fee${s.type==='batch'?' (it is now per student)':''}, then Save.</p>`:''}</div><div class="student-actions">${btn('info',s.id,'Profile','success')}${s.archived?'<b>Archived</b>'+btn('restore',s.id,'Restore')+btn('purge',s.id,'Delete forever','danger'):btn('edit',s.id,'Edit')+btn('delStudent',s.id,'Delete','danger')}</div></div>`).join('')||empty('No students yet.');
 
   const fm=$('feeMonth').value||month;
   $('feeList').innerHTML=data.students.filter(s=>s.start<=fm&&!(s.end&&fm>=s.end)).map(s=>{
     const rows=payers(s).filter(p=>active(s,p,fm)||paidFor(s,p,fm)).map(p=>{
       const paid=paidFor(s,p,fm), due=owes(s,p,fm);
       const dates=data.payments.filter(x=>x.studentId===s.id&&x.month===fm&&(s.type!=='batch'||x.memberId===p.id)).map(x=>x.date).join(', ');
-      return `<div class="payer"><div><b>${esc(p.name)}</b><div class="session-details">${!due?'<span class="tag ok">Paid</span>':paid?'<span class="tag warn">Partial (Due: '+money(due)+')</span>':'<span class="tag bad">Unpaid • '+money(due)+'</span>'}${paid?` • Got ${money(paid)} on ${dates}`:''}</div></div><button class="btn btn-sm btn-success" data-act="pay" data-id="${esc(s.id)}" data-member="${esc(p.id)}">Add payment</button>${due?`<button class="btn btn-sm btn-wa" data-act="wa" data-id="${esc(s.id)}" data-member="${esc(p.id)}">WhatsApp</button>`:''}</div>`;
+      return `<div class="payer"><div><b>${esc(p.name)}</b><div class="session-details">${!due?'<span class="tag ok">Paid</span>':paid?'<span class="tag warn">Partial (Due: '+money(due)+')</span>':'<span class="tag bad">Unpaid • '+money(due)+'</span>'}${paid?` • Got ${money(paid)} on ${dates}`:''}</div></div><button class="btn btn-sm btn-success" data-act="pay" data-id="${esc(s.id)}" data-member="${esc(p.id)}">Add payment</button><button class="btn btn-sm btn-primary" data-adj="${esc(s.id)}" data-member="${esc(p.id)}">Discount / Fee</button>${due?`<button class="btn btn-sm btn-wa" data-act="wa" data-id="${esc(s.id)}" data-member="${esc(p.id)}">WhatsApp</button>`:''}</div>`;
     }).join('');
     return `<div class="card"><h2>${esc(s.name)}</h2>${rows||empty('Add students to this batch (Students tab → Edit).')}</div>`;
   }).join('')||empty('No fees for this month.');
-  $('payList').innerHTML=[...data.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="session-item paid"><b>${esc(payName(p))}</b> ${money(p.amount)}<div class="session-details">For ${p.month}, received ${p.date}</div>${btn('delPay',p.id,'Delete','danger')}</div>`).join('')||empty('No payments yet.');
+  $('payList').innerHTML=[...data.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="session-item paid"><b>${esc(payName(p))}</b> ${money(p.amount)}<div class="session-details">For ${p.month}, received ${p.date}</div>${btn('receipt',p.id,'Receipt')+btn('waPaid',p.id,'Confirm on WhatsApp','wa')+btn('delPay',p.id,'Delete','danger')}</div>`).join('')||empty('No payments yet.');
   $('remind').value=data.remind;
   extras();
 }
 
 // Calendar export (with alarm)
 const stamp=d=>ymd(d).replace(/-/g,'')+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
-const times=c=>{const a=new Date(`${c.date}T${c.time||'09:00'}`);return [a,new Date(+a+3600000)];};
+const times=c=>{const a=new Date(`${c.date}T${c.time||'09:00'}`);return [a,new Date(+a+(c.dur||60)*60000)];};
 const icsText=s=>String(s).replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,'\\n');
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function ics(list){
@@ -830,7 +898,7 @@ async function checkReminders(){
   for(const c of upcoming()){
     const mins=(times(c)[0]-Date.now())/60000;
     if(c.time&&mins>0&&mins<=data.remind&&c.notified!==data.remind){
-      await reg.showNotification('Class reminder: '+nameOf(c.studentId),{body:`${c.date} at ${c.time}`,tag:c.id});
+      await reg.showNotification('Class reminder: '+nameOf(c.studentId),{body:`${c.date} at ${t12(c.time)}`,tag:c.id});
       c.notified=data.remind; save();
     }
   }
@@ -848,7 +916,7 @@ document.addEventListener('click',e=>{
   }
   if(act==='ics') ics([plan]);
   if(act==='gcal'){const [a,z]=times(plan);window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Tuition: '+nameOf(plan.studentId))+`&dates=${stamp(a)}/${stamp(z)}&details=${encodeURIComponent(plan.topics||'')}`,'_blank');}
-  const lists={delPlan:'schedule',delDone:'sessions',delPay:'payments',delMark:'marks'};
+  const lists={delPlan:'schedule',delDone:'sessions',delPay:'payments',delMark:'marks',delExp:'expenses',delAdj:'adjust',delExam:'exams'};
   if(lists[act]&&confirm('Delete this?')){data[lists[act]]=data[lists[act]].filter(x=>x.id!==id);save();if(act==='delMark') showInfo();}
   if(act==='delStudent'||act==='purge'){
     const s=student(id), history=['sessions','payments','marks'].some(k=>data[k].some(x=>x.studentId===id));
@@ -858,7 +926,7 @@ document.addEventListener('click',e=>{
     }else{
       if(!confirm('Delete permanently, with all records?')) return;
       data.students=data.students.filter(x=>x.id!==id);
-      ['sessions','schedule','payments','marks'].forEach(k=>data[k]=data[k].filter(x=>x.studentId!==id));
+      ['sessions','schedule','payments','marks','adjust','exams'].forEach(k=>data[k]=data[k].filter(x=>x.studentId!==id));
     }
     if(editing===id){editing=null;$('studentForm').reset();$('sType').disabled=false;setMembers();$('sStart').value=thisMonth();$('formTitle').textContent='Add student/batch';}
     save();
@@ -875,11 +943,16 @@ document.addEventListener('click',e=>{
   if(act==='start'){data.live={cid:id,since:Date.now(),u:Date.now()};save();toast('Status: in tuition.');}
   if(act==='finish'){
     const c=data.schedule.find(x=>x.id===data.live.cid);
-    if(c){data.sessions.push({...c,status:'',date:ymd(new Date(data.live.since))});data.schedule=data.schedule.filter(x=>x.id!==c.id);}
+    if(c){data.sessions.push({...c,status:'',actual:Math.max(1,Math.round((Date.now()-data.live.since)/60000)),date:ymd(new Date(data.live.since))});data.schedule=data.schedule.filter(x=>x.id!==c.id);}
     data.live={cid:'',u:Date.now()};save();toast('Marked as taught.');if(c) openRecord(c.id);
   }
   if(act==='record') openRecord(id);
-  if(act==='cancel'||act==='miss'){plan.status=act==='cancel'?'Cancelled':'Missed';save();}
+  if(act==='receipt') receipt(id);
+  if(act==='waExam'){const x=data.exams.find(k=>k.id===id), s=student(x.studentId);
+    wa(s,null,`আসসালামু আলাইকুম। ${s.name}-এর ${x.subject} ${x.type} পরীক্ষা ${x.date} তারিখে${x.time?', '+bnTime(x.time):''}।${x.title?' সিলেবাস: '+x.title:''}`);}
+  if(act==='waHome'){const c=data.sessions.find(x=>x.id===id);wa(student(c.studentId),null,`আসসালামু আলাইকুম। ${nameOf(c.studentId)}-এর ${c.date} তারিখের বাড়ির কাজ: ${c.homework}`);}
+  if(act==='waPaid'){const x=data.payments.find(k=>k.id===id), s=student(x.studentId);wa(s,person(s,x.memberId),`আসসালামু আলাইকুম। ${x.memberName||s.name}-এর ${x.month} মাসের ফি বাবদ ${money(x.amount)} ${x.date} তারিখে পেয়েছি। ধন্যবাদ।`);}
+  if(act==='cancel'||act==='miss'){const why=prompt('Reason (optional)','');if(why===null) return;plan.status=act==='cancel'?'Cancelled':'Missed';plan.reason=why.trim();save();}
   if(act==='move'){mvId=id;$('mvDate').value=plan.date;$('mvTime').value=plan.time;$('mvBox').showModal();}
   if(act==='update'){const c=data.sessions.find(x=>x.id===id);wa(student(c.studentId),null,`আসসালামু আলাইকুম। ${nameOf(c.studentId)}-এর আজকের ক্লাস সম্পন্ন হয়েছে। বিষয়: ${c.topics||'-'}। বাড়ির কাজ: ${c.homework||'-'}।`);}
   if(act==='waMark') sendMark(id);
@@ -898,7 +971,263 @@ document.addEventListener('click',e=>{
     $('payBox').showModal();
   }
 });
-let paying, infoId, recId, mvId;
+const allClasses=()=>[...data.schedule,...data.sessions.map(c=>({...c,taught:true}))].sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+function okOverlap(list){
+  const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+  const hit=list.flatMap(n=>data.schedule.filter(c=>!c.status&&c.id!==n.id&&c.date===n.date&&c.time&&n.time&&mins(c.time)<mins(n.time)+(n.dur||60)&&mins(n.time)<mins(c.time)+(c.dur||60)));
+  return !hit.length||confirm(`Time overlaps with ${nameOf(hit[0].studentId)} on ${hit[0].date} at ${t12(hit[0].time)}. Save anyway?`);
+}
+function classList(){
+  const subs=[...new Set(allClasses().map(c=>c.subject).filter(Boolean))], chosen=$('fSub').value;
+  $('fSub').innerHTML='<option value="">All subjects</option>'+subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  $('fSub').value=subs.includes(chosen)?chosen:'';
+  const v=$('fView').value, start=new Date(selected+'T00:00');start.setDate(start.getDate()-(start.getDay()+1)%7);
+  const end=new Date(start);end.setDate(end.getDate()+6);
+  let list=allClasses().filter(c=>!$('fSub').value||c.subject===$('fSub').value);
+  if(v==='week') list=list.filter(c=>c.date>=ymd(start)&&c.date<=ymd(end));
+  else if(v==='up') list=list.filter(c=>!c.taught&&!c.status&&c.date>=today());
+  else if(v==='done') list=list.filter(c=>c.taught).reverse();
+  else list=list.filter(c=>!c.taught&&c.status===v).reverse();
+  let last='';
+  $('clist').innerHTML=list.slice(0,40).map(c=>{const head=c.date!==last?`<h3>${new Date(c.date+'T00:00').toDateString()}</h3>`:'';last=c.date;return head+classRow(c,c.taught);}).join('')||empty('No classes to show.');
+  lastNote();
+}
+function lastNote(){
+  const c=data.sessions.filter(x=>x.studentId===$('cStudent').value&&x.next).sort((a,b)=>sortKey(b).localeCompare(sortKey(a)))[0];
+  $('lastNote').textContent=c?'Planned next: '+c.next:'';
+}
+function elapsed(){const s=Math.max(0,Math.floor((Date.now()-data.live.since)/1000));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(':');}
+setInterval(()=>{if($('timer')&&data.live?.cid) $('timer').textContent=elapsed();},1000);
+$('fView').onchange=$('fSub').onchange=classList;
+$('cStudent').onchange=lastNote;
+const pct=k=>Math.round(k.got*100/k.total);
+const grade=p=>p>=80?'A+':p>=70?'A':p>=60?'A-':p>=50?'B':p>=40?'C':p>=33?'D':'F';
+const person=(s,id)=>payers(s).find(x=>x.id===(id||''));
+const marksOf=(s,id)=>data.marks.filter(k=>k.studentId===s.id&&(k.memberId||'')===id).sort((a,b)=>a.date.localeCompare(b.date)||(a.u||0)-(b.u||0));
+const average=list=>list.length?Math.round(list.reduce((t,k)=>t+pct(k),0)/list.length):null;
+function subjects(list){
+  const g=new Map();list.forEach(k=>{const n=k.subject||'Other';g.set(n,[...(g.get(n)||[]),k]);});
+  return [...g].map(([name,l])=>({name,avg:average(l),got:l.reduce((t,k)=>t+k.got,0),total:l.reduce((t,k)=>t+k.total,0)})).sort((a,b)=>a.avg-b.avg);
+}
+function examHtml(s){
+  const people=payers(s).filter(p=>!p.end);
+  const rank=s.type!=='batch'?'':people.map(p=>({p,avg:average(marksOf(s,p.id))})).filter(x=>x.avg!==null).sort((a,b)=>b.avg-a.avg)
+    .map((x,i,all)=>`<div class="payer"><span>#${all.findIndex(y=>y.avg===x.avg)+1} ${esc(x.p.name)}</span><b>${x.avg}%</b></div>`).join('');
+  return (rank?'<h3>Batch ranking</h3>'+rank:'')+people.map(p=>{
+    const list=marksOf(s,p.id), subs=subjects(list), weak=subs.filter(x=>x.avg<60);
+    const rows=list.map((k,i)=>{
+      const prev=list.slice(0,i).filter(x=>(x.subject||'')===(k.subject||'')).pop(), d=prev?pct(k)-pct(prev):0;
+      return `<div class="payer"><span><b>${esc(k.subject||'Other')}</b> • ${esc(k.type||'')} ${esc(k.title)}<br><small>${k.date} • ${k.got}/${k.total} • ${pct(k)}% • ${grade(pct(k))}${d?(d>0?' ▲ ':' ▼ ')+Math.abs(d)+'%':''}</small></span><span>${btn('waMark',k.id,'Send','wa')}${btn('delMark',k.id,'×','danger')}</span></div>`;
+    }).reverse().join('');
+    return `<div class="att-card"><b>${esc(p.name)}</b>${average(list)===null?'':' • average '+average(list)+'% ('+grade(average(list))+')'}
+      ${subs.map(x=>`<div class="payer"><span>${esc(x.name)}</span><span>${x.got}/${x.total} • ${x.avg}%</span></div>`).join('')}
+      ${weak.length?`<p class="warn-text">Needs work: ${weak.map(x=>esc(x.name)).join(', ')}</p>`:''}${rows||empty('No exam results yet.')}
+      <div class="row"><button type="button" class="btn btn-sm btn-primary" data-progress="${esc(p.id)}">Progress PDF</button><button type="button" class="btn btn-sm btn-wa" data-summary="${esc(p.id)}">Monthly report on WhatsApp</button></div></div>`;
+  }).join('');
+}
+function progress(s,p,m){
+  const att=tally(history(s,p).filter(c=>c.date.startsWith(m))), list=marksOf(s,p.id).filter(k=>k.date.startsWith(m));
+  const classes=data.sessions.filter(c=>c.studentId===s.id&&c.date.startsWith(m)&&mark(c,p.id)!=='C');
+  return {att,list,classes,label:new Date(m+'-01T00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})};
+}
+document.addEventListener('click',e=>{
+  const pr=e.target.closest('[data-progress]'), su=e.target.closest('[data-summary]');
+  if(!pr&&!su) return;
+  const s=student(infoId), p=person(s,(pr||su).dataset[pr?'progress':'summary']), r=progress(s,p,$('infoMonth').value||thisMonth());
+  if(su) return wa(s,p,`আসসালামু আলাইকুম। ${p.name}-এর ${r.label} মাসের রিপোর্ট:\nউপস্থিতি: ${r.att.pct===null?'-':r.att.pct+'%'} (অনুপস্থিত ${r.att.A})\nপরীক্ষার গড়: ${average(r.list)===null?'-':average(r.list)+'%'}\n${subjects(r.list).map(x=>x.name+': '+x.got+'/'+x.total).join('\n')}`);
+  paperPdf('progress-'+r.label.replace(' ','-'),'Progress Report',[['Student',p.name],['Month',r.label],['Attendance',r.att.pct===null?'-':r.att.pct+'%'],['Present / Late / Absent',`${r.att.P} / ${r.att.L} / ${r.att.A}`],['Average',average(r.list)===null?'-':average(r.list)+'% ('+grade(average(r.list))+')'],
+    ['Subject','Marks','Percentage'],...subjects(r.list).map(x=>[x.name,x.got+'/'+x.total,x.avg+'%']),['Date','Exam','Result'],...r.list.map(k=>[k.date,`${k.type||''} ${k.title}`,`${k.got}/${k.total} ${grade(pct(k))}`]),['Date','Chapter done','Homework'],...r.classes.filter(c=>c.chapter||c.homework).map(c=>[c.date,c.chapter||'-',c.homework||'-'])]);
+});
+function report(){
+  const type=$('repType').value, m=$('repMonth').value||thisMonth(), who=$('repWho').value;
+  const list=data.students.filter(s=>!who||s.id===who), ids=new Set(list.map(s=>s.id));
+  const by=(a,b)=>a.date.localeCompare(b.date), sum=a=>a.reduce((t,x)=>t+x.amount,0);
+  const people=list.flatMap(s=>payers(s).map(p=>({s,p})));
+  let head, rows;
+  if(type==='income'||type==='pay'){
+    const pays=data.payments.filter(x=>ids.has(x.studentId)&&(type==='pay'||x.date.startsWith(m))).sort(by);
+    head=['Date','Student','Fee month','Amount'];rows=[...pays.map(x=>[x.date,payName(x),x.month,x.amount]),['Total','','',sum(pays)]];
+  }else if(type==='expense'){
+    const ex=data.expenses.filter(x=>x.date.startsWith(m)).sort(by);
+    head=['Date','Expense','Amount'];rows=[...ex.map(x=>[x.date,x.title,x.amount]),['Total','',sum(ex)]];
+  }else if(type==='att'){
+    head=['Student','Present','Late','Absent','Cancelled','%'];
+    rows=people.map(({s,p})=>{const t=tally(history(s,p).filter(c=>c.date.startsWith(m)));return [p.name,t.P,t.L,t.A,t.C,t.pct??'-'];});
+  }else if(type==='exam'){
+    head=['Date','Student','Subject','Exam','Marks','%','Grade'];
+    rows=data.marks.filter(k=>ids.has(k.studentId)&&k.date.startsWith(m)).sort(by).map(k=>[k.date,k.who,k.subject||'-',`${k.type||''} ${k.title}`,`${k.got} of ${k.total}`,pct(k),grade(pct(k))]);
+  }else if(type==='class'){
+    head=['Student','Completed','Missed','Cancelled','Pending','Minutes'];
+    rows=list.map(s=>{const all=allClasses().filter(c=>c.studentId===s.id&&c.date.startsWith(m)), done=all.filter(c=>c.taught);
+      return [s.name,done.length,all.filter(c=>c.status==='Missed').length,all.filter(c=>c.status==='Cancelled').length,all.filter(c=>!c.taught&&!c.status).length,done.reduce((t,c)=>t+(c.actual||c.dur||60),0)];});
+  }else{
+    const owing=list.map(s=>[s.name,totalDue(s)]).filter(r=>r[1]>0);
+    head=['Student','Total due'];rows=[...owing,['Total',owing.reduce((t,r)=>t+r[1],0)]];
+  }
+  const monthly=!['pay','due'].includes(type);
+  const title=$('repType').selectedOptions[0].text+(monthly?' - '+m:' - '+today());
+  return {type,head,rows,title,name:'report-'+type+'-'+(monthly?m:today())};
+}
+const table=r=>`<div style="overflow:auto;max-height:40vh"><table class="rep"><tr>${r.head.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${r.rows.map(x=>`<tr>${x.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function showReport(){
+  const t=$('repType').value;$('repMonth').style.display=['pay','due'].includes(t)?'none':'';$('repWho').style.display=t==='expense'?'none':'';
+  if(t==='expense') $('repWho').value='';
+  $('repView').innerHTML=table(report());
+}
+$('repType').onchange=$('repMonth').onchange=$('repWho').onchange=showReport;
+// Excel file: a few XML parts inside an uncompressed zip
+function zip(files){
+  const enc=new TextEncoder(), parts=[], dir=[];let at=0;
+  const crc=b=>{let c=~0;for(const x of b){c^=x;for(let i=0;i<8;i++) c=c>>>1^(c&1?0xEDB88320:0);}return ~c>>>0;};
+  const le=(...f)=>new Uint8Array(f.flatMap(([v,n])=>Array.from({length:n},(_,i)=>v>>>8*i&255)));
+  for(const [name,text] of Object.entries(files)){
+    const n=enc.encode(name), d=enc.encode(text), common=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    parts.push(le([0x04034b50,4],...common),n,d);
+    dir.push(le([0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[at,4]),n);
+    at+=30+n.length+d.length;
+  }
+  const size=dir.reduce((t,x)=>t+x.length,0), count=dir.length/2;
+  return new Blob([...parts,...dir,le([0x06054b50,4],[0,2],[0,2],[count,2],[count,2],[size,4],[at,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsx(r){
+  const x=v=>String(v).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+  const rows=[r.head,...r.rows].map(row=>`<row>${row.map(v=>typeof v==='number'?`<c><v>${v}</v></c>`:`<c t="inlineStr"><is><t>${x(v)}</t></is></c>`).join('')}</row>`).join('');
+  const ns='http://schemas.openxmlformats.org/', rel=(type,target)=>`<?xml version="1.0"?><Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/${type}" Target="${target}"/></Relationships>`;
+  const ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip({'[Content_Types].xml':`<?xml version="1.0"?><Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/></Types>`,
+    '_rels/.rels':rel('officeDocument','xl/workbook.xml'),
+    'xl/workbook.xml':`<?xml version="1.0"?><workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels':rel('worksheet','worksheets/sheet1.xml'),
+    'xl/worksheets/sheet1.xml':`<?xml version="1.0"?><worksheet xmlns="${ns}spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`});
+}
+const csv=r=>'\ufeff'+[r.head,...r.rows].map(row=>row.map(v=>{let s=String(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s)&&s!=='-') s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-export]');if(!b) return;
+  const r=report(), k=b.dataset.export;
+  if(k==='pdf') paperPdf(r.name,r.title,[r.head,...r.rows]);
+  if(k==='xlsx') saveBlob(r.name+'.xlsx',xlsx(r));
+  if(k==='csv') download(r.name+'.csv',csv(r),'text/csv');
+  if(k==='print'){$('printArea').innerHTML=`<h2>${esc(r.title)}</h2>`+table(r);$('repBox').close();window.print();}
+});
+// Things that need attention, worked out from the saved data
+function notices(){
+  const t=today(), open=data.schedule.filter(c=>!c.status);
+  return [
+    ...data.exams.filter(x=>x.date>=t&&x.date<=daysAhead(7)).sort((a,b)=>sortKey(a).localeCompare(sortKey(b))).map(x=>line(`📘 Exam ${x.date===t?'today':'soon'}<small>${esc(nameOf(x.studentId))} • ${esc(x.subject)} ${esc(x.type)} • ${x.date} ${t12(x.time)}</small>`,'›',prof(x.studentId))),
+    ...open.filter(c=>c.date===t).map(c=>line(`📅 Class today<small>${esc(nameOf(c.studentId))} • ${t12(c.time)}</small>`,'›',`data-day="${t}"`)),
+    ...open.filter(c=>c.date<t).map(c=>line(`📝 Not marked yet<small>${esc(nameOf(c.studentId))} • ${c.date}</small>`,'›',`data-day="${c.date}"`)),
+    ...data.students.map(s=>({s,due:totalDue(s)})).filter(x=>x.due>0).map(x=>line(`৳ Fee due<small>${esc(x.s.name)}</small>`,money(x.due),prof(x.s.id))),
+    ...everyone().filter(x=>streak(x.list)>=2).map(x=>line(`⚠ Repeated absence<small>${esc(x.p.name)}</small>`,streak(x.list)+' in a row',prof(x.s.id)))];
+}
+$('bell').onclick=()=>detail('Notifications',notices().join('')||empty('Nothing needs your attention. ✅'));
+function success(){
+  const d=document.createElement('div');d.className='success';
+  d.innerHTML='<svg class="tick" viewBox="0 0 52 52" width="96"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg>';
+  document.body.append(d);setTimeout(()=>d.remove(),1400);
+}
+const ICONS={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  students:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 6"/>',fees:'<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/>',
+  settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>'};
+document.querySelectorAll('.tab-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.dataset.tab]||''}</svg>`));
+function t12(t){if(!/^\d\d:\d\d$/.test(t||'')) return '';const [H,M]=t.split(':');return `${H%12||12}:${M} ${H<12?'AM':'PM'}`;}
+function daysAhead(n){const d=new Date();d.setDate(d.getDate()+n);return ymd(d);}
+function examList(){
+  const chosen=$('xStudent').value, list=data.students.filter(s=>!s.archived);
+  $('xStudent').innerHTML=list.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')||'<option value="">Add a student first</option>';
+  if(list.some(s=>s.id===chosen)) $('xStudent').value=chosen;
+  // upcoming first, plus the last two weeks so marks can still be added
+  $('dExams').innerHTML=data.exams.filter(x=>x.date>=daysAhead(-14)).sort((a,b)=>sortKey(a).localeCompare(sortKey(b))).map(x=>{
+    const past=x.date<today();
+    return `<div class="session-item ${past?'paid':'future'}"><b>${esc(nameOf(x.studentId))}</b><div class="session-details">${esc(x.subject)} • ${esc(x.type)} • ${x.date} ${t12(x.time)}${x.title?'<br>'+esc(x.title):''}</div>
+      <div class="row">${past?btn('info',x.studentId,'Add marks','success'):btn('waExam',x.id,'Remind on WhatsApp','wa')}${btn('delExam',x.id,'Remove','danger')}</div></div>`;
+  }).join('')||empty('No exams scheduled.');
+}
+$('examForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!$('xStudent').value) return toast('Add a student first.');
+  data.exams.push({id:uid(),studentId:$('xStudent').value,subject:$('xSubject').value.trim(),type:$('xType').value,date:$('xDate').value,time:$('xTime').value,title:$('xTitle').value.trim()});
+  e.target.reset();$('examAdd').open=false;save();toast('Exam saved.');
+};
+let paying, infoId, recId, mvId, adjFor;
+function money3(){
+  const m=$('feeMonth').value||thisMonth(), list=data.expenses.filter(x=>x.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));
+  const inc=data.payments.filter(x=>x.date.startsWith(m)).reduce((t,x)=>t+x.amount,0), out=list.reduce((t,x)=>t+x.amount,0);
+  $('profit').innerHTML=`<p>Income ${money(inc)} − Expense ${money(out)}</p><h3>Profit: ${money(inc-out)}</h3>`;
+  $('expList').innerHTML=list.map(x=>`<div class="payer"><span>${x.date} • ${esc(x.title)}</span><span><b>${money(x.amount)}</b> ${btn('delExp',x.id,'×','danger')}</span></div>`).join('');
+  const only=$('unpaidOnly').checked;
+  [...$('feeList').children].forEach(card=>{
+    const rows=[...card.querySelectorAll('.payer')];
+    rows.forEach(r=>r.style.display=only&&r.querySelector('.tag.ok')?'none':'');
+    card.style.display=only&&!rows.some(r=>!r.style.display)?'none':'';
+  });
+}
+$('unpaidOnly').onchange=money3;
+$('eDate').value=today();
+$('expForm').onsubmit=e=>{e.preventDefault();data.expenses.push({id:uid(),title:$('eTitle').value.trim(),amount:Number($('eAmount').value),date:$('eDate').value});e.target.reset();$('eDate').value=today();save();};
+function showAdj(){
+  const {s,p}=adjFor;
+  $('aList').innerHTML=adjusts(s,p).map(a=>`<div class="payer"><span>${a.kind==='fee'?'Fee from':'Discount'} ${a.month}: ${money(a.amount)}</span><button type="button" class="btn btn-sm btn-danger" data-act="delAdj" data-id="${esc(a.id)}">×</button></div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-adj]');
+  if(b){const s=student(b.dataset.adj);adjFor={s,p:payers(s).find(x=>x.id===b.dataset.member)};
+    $('adjTitle').textContent=adjFor.p.name;$('adjForm').reset();$('aMonth').value=$('feeMonth').value||thisMonth();showAdj();$('adjBox').showModal();}
+  else if(e.target.closest('#adjBox [data-act=delAdj]')) setTimeout(showAdj);
+});
+$('adjForm').onsubmit=e=>{
+  e.preventDefault();
+  data.adjust.push({id:uid(),studentId:adjFor.s.id,memberId:adjFor.p.id,kind:$('aKind').value,amount:Number($('aAmount').value),month:$('aMonth').value});
+  $('adjBox').close();save();toast('Saved.');
+};
+// Simple A4 document: heading and rows, saved as PDF
+function paperPdf(name,title,rows){
+  const pages=[];let c,y;
+  const page=()=>{const cv=document.createElement('canvas');cv.width=1240;cv.height=1754;c=cv.getContext('2d');pages.push(cv);
+    c.fillStyle='#fff';c.fillRect(0,0,1240,1754);c.fillStyle='#635BDB';c.fillRect(0,0,1240,170);c.fillStyle='#fff';c.font='bold 48px sans-serif';c.fillText(title,80,105);y=240;};
+  page();
+  rows.forEach(r=>{if(y>1660) page();c.fillStyle='#1f2937';c.font='28px sans-serif';
+    r.forEach((t,i)=>c.fillText(String(t),80+i*(1080/r.length),y,1080/r.length-15));c.fillStyle='#e5e7eb';c.fillRect(80,y+18,1080,2);y+=62;});
+  saveBlob(name+'.pdf',makePdf(pages));
+}
+function receipt(id){
+  const x=data.payments.find(k=>k.id===id), s=student(x.studentId), p=s&&payers(s).find(k=>k.id===(x.memberId||''));
+  paperPdf('receipt-'+x.date+'-'+x.id.slice(-5),'Payment Receipt',[['Receipt no',x.id.slice(-8).toUpperCase()],['Student',payName(x)],['Fee month',x.month],['Paid on',x.date],['Amount received',money(x.amount)],['Due for this month',p?money(owes(s,p,x.month)):'-']]);
+}
+$('histPdf').onclick=()=>paperPdf('payment-history','Payment History',[['Date','Student','Month','Amount'],...[...data.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[x.date,payName(x),x.month,money(x.amount)])]);
+const ATT={P:'Present',A:'Absent',L:'Late',C:'Cancelled'};
+const mark=(c,who)=>c.att?.[who]||((c.absent||[]).includes(who)?'A':'P');
+// Taught classes, plus scheduled ones marked Cancelled or Missed
+function history(s,p){
+  const from=s.type==='batch'?p.start+'-01':'';
+  return [...data.sessions.filter(c=>c.studentId===s.id).map(c=>({date:c.date,time:c.time,st:mark(c,p.id)})),
+    ...data.schedule.filter(c=>c.studentId===s.id&&c.status).map(c=>({date:c.date,time:c.time,st:c.status==='Missed'?'A':'C'}))]
+    .filter(c=>c.date>=from).sort((a,b)=>sortKey(b).localeCompare(sortKey(a)));
+}
+function tally(list){
+  const n={P:0,A:0,L:0,C:0};list.forEach(c=>n[c.st]++);
+  const held=n.P+n.A+n.L;return {...n,pct:held?Math.round((n.P+n.L)*100/held):null};
+}
+function streak(list){let n=0;for(const c of list){if(c.st==='C') continue;if(c.st!=='A') break;n++;}return n;}
+const everyone=()=>data.students.filter(s=>!s.archived).flatMap(s=>payers(s).filter(p=>!p.end).map(p=>({s,p,list:history(s,p)})));
+const absentBtn=(s,p,date)=>`<button type="button" class="btn btn-sm btn-wa" data-absent="${esc(s.id)}" data-member="${esc(p.id)}" data-date="${date}">WhatsApp</button>`;
+function attendanceHtml(s,m){
+  return payers(s).filter(p=>!p.end).map(p=>{
+    const all=history(s,p), t=tally(all.filter(c=>c.date.startsWith(m))), run=streak(all);
+    return `<div class="att-card"><b>${esc(p.name)}</b> ${t.pct===null?'• no classes this month':'• '+t.pct+'%'}
+      <div class="meter"><i style="width:${t.pct||0}%"></i></div><small>Present ${t.P} • Late ${t.L} • Absent ${t.A} • Cancelled ${t.C} • All time ${tally(all).pct??'–'}%</small>
+      ${run>=2?`<p class="warn-text">⚠ Absent ${run} classes in a row</p>`:''}
+      <details><summary>History</summary>${all.map(c=>`<div class="payer"><span>${c.date} ${t12(c.time)}</span><span>${ATT[c.st]} ${c.st==='A'?absentBtn(s,p,c.date):''}</span></div>`).join('')||empty('No classes yet.')}</details></div>`;
+  }).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-absent]');
+  if(b){const s=student(b.dataset.absent), p=payers(s).find(x=>x.id===b.dataset.member);
+    wa(s,p,`আসসালামু আলাইকুম। ${p.name} ${b.dataset.date} তারিখের ক্লাসে অনুপস্থিত ছিল।`);}
+  if(e.target.closest('[data-report]')){
+    const m=thisMonth();
+    detail('Attendance this month',everyone().map(x=>{const t=tally(x.list.filter(c=>c.date.startsWith(m)));return line(`${esc(x.p.name)}<small>P ${t.P} • L ${t.L} • A ${t.A} • C ${t.C}</small>`,t.pct===null?'–':t.pct+'%',prof(x.s.id));}).join(''));
+  }
+});
 const line=(left,right,attr='')=>`<button type="button" class="line" ${attr}><span>${left}</span><b>${right}</b></button>`;
 const prof=id=>`data-act="info" data-id="${esc(id)}"`;
 const prevMonth=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return ymd(d).slice(0,7);};
@@ -924,7 +1253,8 @@ function dash(){
     ['students',d.people.length,`Students ${d.diff>0?'▲ '+d.diff:d.diff<0?'▼ '+-d.diff:'• no change'} ›`,'']]
     .map(([k,v,l,c])=>`<button type="button" class="stat-card ${c}" data-stat="${k}"><div class="value">${v}</div><div class="label">${l}</div></button>`).join('');
   const classes=[...data.schedule.filter(c=>c.date===t),...data.sessions.filter(c=>c.date===t).map(c=>({...c,taught:true}))].sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
-  $('dToday').innerHTML=classes.map(c=>line(`${esc(nameOf(c.studentId))}<small>${esc(c.time||'--:--')} • ${esc(c.topics||'No subject')}</small>`,c.taught?'✓ Done':c.status||'Pending',`data-day="${t}"`)).join('')||empty('No classes today.');
+  $('dToday').innerHTML=classes.map(c=>line(`${esc(nameOf(c.studentId))}<small>${t12(c.time)||'--:--'} • ${esc(c.topics||'No subject')}</small>`,c.taught?'✓ Done':c.status||'Pending',`data-day="${t}"`)).join('')||empty('No classes today.');
+  $('dAtt').innerHTML=everyone().filter(x=>streak(x.list)>=2).map(x=>`<div class="payer"><span>⚠ <b>${esc(x.p.name)}</b> absent ${streak(x.list)} in a row</span>${absentBtn(x.s,x.p,x.list.find(c=>c.st==='A').date)}</div>`).join('')||empty('No repeated absence.');
   $('dDue').innerHTML=d.owing.slice(0,5).map(dueLine).join('')||empty('All fees are paid. 🎉');
   const recent=[...data.payments.map(x=>({date:x.date,u:x.u||0,html:payLine(x)})),
     ...data.marks.map(k=>({date:k.date,u:k.u||0,html:line(`${esc(k.who)}<small>${k.date} • ${esc(k.title)}</small>`,`${k.got}/${k.total}`,prof(k.studentId))}))];
@@ -939,15 +1269,16 @@ document.addEventListener('click',e=>{
     const d=info(), k=st.dataset.stat;
     if(k==='income') detail('Income this month',d.pays.map(payLine).join(''));
     if(k==='due') detail('Unpaid fees',d.owing.map(dueLine).join(''));
-    if(k==='classes') detail('Classes this month',d.done.map(c=>line(`${esc(nameOf(c.studentId))}<small>${c.date} ${esc(c.time||'')}</small>`,esc(c.topics||''),prof(c.studentId))).join(''));
+    if(k==='classes') detail('Classes this month',d.done.map(c=>line(`${esc(nameOf(c.studentId))}<small>${c.date} ${t12(c.time)}</small>`,esc(c.topics||''),prof(c.studentId))).join(''));
     if(k==='students') detail('Students',d.people.map(({s,p})=>line(esc(p.name),s.type==='batch'?esc(s.name):'',prof(s.id))).join(''));
   }
-  if(day){selected=day.dataset.day;view=new Date(selected+'T00:00');view.setDate(1);render();goTab('calendar');$('dayTitle').scrollIntoView({behavior:'smooth'});}
+  if(day){$('detailBox').close();selected=day.dataset.day;view=new Date(selected+'T00:00');view.setDate(1);render();goTab('calendar');$('dayTitle').scrollIntoView({behavior:'smooth'});}
   if(go){
     const k=go.dataset.go;
     if(k==='student'){goTab('students');$('sName').focus();}
     if(k==='class'){selected=today();render();goTab('calendar');const f=$('classForm').closest('details');f.open=true;f.scrollIntoView({behavior:'smooth'});}
     if(k==='pay') goTab('fees');
+    if(k==='reports'){$('repMonth').value=thisMonth();$('repWho').innerHTML='<option value="">All students</option>'+data.students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');showReport();$('repBox').showModal();}
     if(k==='exam') detail('Choose a student',data.students.filter(s=>!s.archived).map(s=>line(esc(s.name),'›',prof(s.id))).join(''));
   }
 });
@@ -965,7 +1296,8 @@ function graph(s){
 }
 $('mvForm').onsubmit=e=>{
   e.preventDefault();const c=data.schedule.find(x=>x.id===mvId);
-  if(c) Object.assign(c,{date:$('mvDate').value,time:$('mvTime').value,status:'',moved:true});
+  if(c&&!okOverlap([{...c,date:$('mvDate').value,time:$('mvTime').value}])) return;
+  if(c) Object.assign(c,{date:$('mvDate').value,time:$('mvTime').value,status:'',reason:'',moved:true});
   $('mvBox').close();save();
 };
 $('forgot').onclick=()=>{
@@ -989,27 +1321,27 @@ document.addEventListener('click',e=>{
 },true);
 function openRecord(id){
   const c=data.sessions.find(x=>x.id===id), s=c&&student(c.studentId);if(!s) return;
-  recId=id;$('recTitle').textContent=s.name+' • '+c.date;$('rTopic').value=c.topics||'';$('rHome').value=c.homework||'';
-  $('attBox').innerHTML=s.type==='batch'?'<label>Present</label>'+payers(s).map(x=>`<label><input type="checkbox" style="width:auto" value="${esc(x.id)}" ${(c.absent||[]).includes(x.id)?'':'checked'}> ${esc(x.name)}</label>`).join(''):'';
+  recId=id;$('recTitle').textContent=s.name+' • '+c.date;$('rTopic').value=c.topics||'';$('rHome').value=c.homework||'';$('rChapter').value=c.chapter||'';$('rNext').value=c.next||'';
+  $('attBox').innerHTML='<label>Attendance</label>'+payers(s).filter(x=>!x.end||x.end>c.date.slice(0,7)).map(x=>`<div class="att"><span>${esc(x.name)}</span><select data-who="${esc(x.id)}" aria-label="Attendance of ${esc(x.name)}">${Object.entries(ATT).map(([k,v])=>`<option value="${k}" ${k===mark(c,x.id)?'selected':''}>${v}</option>`).join('')}</select></div>`).join('');
   $('recBox').showModal();
 }
 $('recForm').onsubmit=e=>{
   e.preventDefault();
   const c=data.sessions.find(x=>x.id===recId);
-  if(c) Object.assign(c,{topics:$('rTopic').value,homework:$('rHome').value,absent:[...$('attBox').querySelectorAll('input:not(:checked)')].map(x=>x.value)});
+  if(c) Object.assign(c,{topics:$('rTopic').value,homework:$('rHome').value});
+  if(c){c.chapter=$('rChapter').value.trim();c.next=$('rNext').value.trim();c.att=Object.fromEntries([...$('attBox').querySelectorAll('select')].map(x=>[x.dataset.who,x.value]));c.absent=Object.keys(c.att).filter(k=>c.att[k]==='A');}
   $('recBox').close();save();toast('Saved.');
 };
 $('markForm').onsubmit=e=>{
   e.preventDefault();
   const got=Number($('mGot').value), total=Number($('mTotal').value);
   if(got>total) return toast('Marks cannot be more than the total.');
-  data.marks.push({id:uid(),studentId:infoId,memberId:$('mWho').value,who:$('mWho').selectedOptions[0].text,title:$('mTitle').value.trim(),got,total,date:today()});
+  data.marks.push({id:uid(),studentId:infoId,memberId:$('mWho').value,who:$('mWho').selectedOptions[0].text,title:$('mTitle').value.trim(),subject:$('mSubject').value.trim(),type:$('mType').value,got,total,date:today()});
   save();e.target.reset();showInfo();toast('Mark saved.');
 };
 function sendMark(id){
-  const k=data.marks.find(x=>x.id===id), s=student(k.studentId), p=payers(s).find(x=>x.id===k.memberId);
-  let num=String((s.type==='batch'?p?.phone:s.phone)||'').replace(/\D/g,'');if(num.startsWith('0')) num='88'+num;
-  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(`আসসালামু আলাইকুম। ${k.who} "${k.title}" পরীক্ষায় ${k.total}-এর মধ্যে ${k.got} পেয়েছে।`),'_blank');
+  const k=data.marks.find(x=>x.id===id), s=student(k.studentId);
+  wa(s,person(s,k.memberId),`আসসালামু আলাইকুম। ${k.who} ${k.date} তারিখের ${k.subject||''} ${k.type||''} "${k.title}" পরীক্ষায় ${k.total}-এর মধ্যে ${k.got} (${pct(k)}%, গ্রেড ${grade(pct(k))}) পেয়েছে।`);
 }
 // PIN lock: keeps others out of the screen on this device
 const PIN='tuitionPin';
@@ -1042,22 +1374,26 @@ function sendClass(list){
   if(s.type!=='batch'&&!num) toast('No phone saved, so choose the chat in WhatsApp.');
   window.open('https://wa.me/'+num+'?text='+encodeURIComponent(classMessage(list)),'_blank');
 }
-const THEMES={Aurora:['#635BDB','#8B5CF6'],Blue:['#2563eb','#1d4ed8'],Purple:['#7c3aed','#5b21b6'],Green:['#059669','#047857'],Rose:['#e11d48','#9f1239'],Orange:['#ea580c','#9a3412']};
+const THEMES={'Midnight Pro':['#6366f1','#4338ca'],'Minimal Emerald':['#047857','#065f46'],Aurora:['#635BDB','#8B5CF6'],Blue:['#2563eb','#1d4ed8'],Purple:['#7c3aed','#5b21b6'],Green:['#059669','#047857'],Rose:['#e11d48','#9f1239'],Orange:['#ea580c','#9a3412']};
 function applyTheme(){
-  let name=localStorage.getItem('tuitionTheme');if(!THEMES[name]) name='Aurora';
+  let name=localStorage.getItem('tuitionTheme');if(!THEMES[name]) name=localStorage.getItem('tuitionMode')==='dark'?'Midnight Pro':'Minimal Emerald';
   const dark=localStorage.getItem('tuitionMode')==='dark', root=document.documentElement, [a,b]=THEMES[name];
   root.style.setProperty('--primary',a);root.style.setProperty('--primary-dark',b);
-  root.dataset.mode=dark?'dark':'light';
+  root.dataset.mode=dark?'dark':'light';root.dataset.theme=name;
   root.style.setProperty('--soft',dark?'#1e293b':`color-mix(in srgb, ${a} 12%, white)`);
   document.querySelector('meta[name=theme-color]').content=b;
   $('swatches').innerHTML=Object.entries(THEMES).map(([n,c])=>`<button class="swatch ${n===name?'on':''}" style="background:${c[0]}" aria-label="${n}" data-theme-name="${n}"></button>`).join('');
 }
 function extras(){
+  examList();
+  const n=notices().length;$('bellCount').hidden=!n;$('bellCount').textContent=n;
+  classList();
+  money3();
   dash();
   $('todayList').innerHTML=upcoming().filter(c=>c.date===today()).map(c=>classRow(c)).join('')||empty('No class waiting today. 🎉');
   const live=data.schedule.find(c=>c.id===data.live?.cid);
   $('liveCard').hidden=!live;
-  if(live) $('liveCard').innerHTML=`<h2>🟢 In tuition: ${esc(nameOf(live.studentId))}</h2><p>Started ${new Date(data.live.since).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p>${btn('finish','','Finish tuition (mark taught)','success')}`;
+  if(live) $('liveCard').innerHTML=`<h2>🟢 In tuition: ${esc(nameOf(live.studentId))}</h2><div class="timer" id="timer">${elapsed()}</div><p>Started ${new Date(data.live.since).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p>${btn('finish','','Finish tuition (mark taught)','success')}`;
   $('todayList').parentElement.hidden=!upcoming().some(c=>c.date===today());
   const q=$('search').value.trim().toLowerCase();
   [...$('studentList').querySelectorAll('.student-item')].forEach(el=>el.style.display=el.querySelector('.student-info').textContent.toLowerCase().includes(q)?'':'none');
@@ -1082,11 +1418,13 @@ function showInfo(){
   $('infoBody').innerHTML=`<div class="stat-card"><div class="value">${days} days</div><div class="label">Taught this month (${list.length} classes) • ${planned} still scheduled</div></div>
   <p><b>Total taught:</b> ${new Set(all.map(c=>c.date)).size} days</p>
   <p>Completed ${list.length} • ${['Cancelled','Missed'].map(t=>t+' '+data.schedule.filter(c=>c.studentId===s.id&&c.date.startsWith(m)&&c.status===t).length).join(' • ')} • Rescheduled ${[...list,...data.schedule.filter(c=>c.studentId===s.id&&c.date.startsWith(m))].filter(c=>c.moved).length}</p>
-  <h3>Class dates</h3>${list.map(c=>`<div class="payer"><span>${new Date(c.date+'T00:00').toDateString()} ${esc(c.time||'')}</span><span class="session-details">${esc(c.topics||'')}</span></div>`).join('')||empty('No classes taught in this month.')}
+  <h3>Class dates</h3>${list.map(c=>`<div class="payer"><span>${new Date(c.date+'T00:00').toDateString()} ${t12(c.time)}</span><span class="session-details">${esc(c.topics||'')}</span></div>`).join('')||empty('No classes taught in this month.')}
   <h3>Fees</h3>${payers(s).filter(x=>x.start<=m).map(x=>`<div class="payer"><b>${esc(x.name)}</b><span class="session-details">Paid ${money(paidFor(s,x,m))} • Due ${money(owes(s,x,m))}</span></div>`).join('')||empty('No fee for this month.')}
-  ${s.type==='batch'?'<h3>Attendance</h3>'+payers(s).map(x=>{const held=list.filter(c=>c.date>=x.start+'-01');return `<div class="payer"><b>${esc(x.name)}</b><span>${held.filter(c=>!(c.absent||[]).includes(x.id)).length}/${held.length}</span></div>`;}).join(''):''}
+  <h3>Attendance</h3>${attendanceHtml(s,m)}
   <h3>Homework</h3>${list.filter(c=>c.homework).map(c=>`<div class="payer"><span>${c.date}</span><span>${esc(c.homework)}</span></div>`).join('')||empty('No homework noted.')}
-  <h3>Exam marks</h3>${graph(s)}${data.marks.filter(k=>k.studentId===s.id).sort((a,b)=>b.date.localeCompare(a.date)).map(k=>`<div class="payer"><span><b>${esc(k.who)}</b> ${esc(k.title)}: ${k.got}/${k.total}</span><span>${btn('waMark',k.id,'Send','wa')}${btn('delMark',k.id,'×','danger')}</span></div>`).join('')||empty('No marks yet.')}
+  <h3>Lesson notes</h3>${all.filter(c=>c.chapter||c.next).sort((a,b)=>sortKey(b).localeCompare(sortKey(a))).map(c=>`<div class="payer"><span>${c.date}${c.chapter?'<br>✓ '+esc(c.chapter):''}${c.next?'<br>→ Next: '+esc(c.next):''}</span></div>`).join('')||empty('No lesson notes yet.')}
+  <h3>Exam results</h3>${examHtml(s)}
+  <h3>Payment history</h3>${data.payments.filter(x=>x.studentId===s.id).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="payer"><span>${x.date} • for ${x.month}${x.memberName?' • '+esc(x.memberName):''}</span><b>${money(x.amount)}</b></div>`).join('')||empty('No payments yet.')}
   ${s.notes?`<p><b>Notes:</b> ${esc(s.notes)}</p>`:''}`;
 }
 $('infoMonth').onchange=showInfo;
@@ -1151,7 +1489,7 @@ function reportPages(){
     }
     if(mine.length){
       const w=[300,150,630];row(['Class date','Time','Topic'],w,{bold:true,bg:'#dbeafe'});
-      mine.forEach(x=>row([new Date(x.date+'T00:00').toDateString(),x.time||'-',x.topics||'-'],w));
+      mine.forEach(x=>row([new Date(x.date+'T00:00').toDateString(),t12(x.time)||'-',x.topics||'-'],w));
     }
     const marks=data.marks.filter(k=>k.studentId===s.id&&inPeriod(k.date)).sort((a,b)=>a.date.localeCompare(b.date));
     if(marks.length){title('Exam progress');marks.forEach(k=>{row([k.date,k.who+' • '+k.title,`${k.got}/${k.total}`,''],[190,390,130,370]);c.fillStyle='#10b981';c.fillRect(R-360,y-34,340*k.got/k.total,20);});}
@@ -1292,8 +1630,10 @@ window.addEventListener('online',sync);
 setInterval(()=>{if(!document.hidden) sync();},60000);
 $('payForm').onsubmit=e=>{
   e.preventDefault();
-  data.payments.push({id:uid(),...paying,amount:Number($('pAmount').value),date:$('pDate').value,month:$('pMonth').value});
-  $('payBox').close();save();toast('Payment saved.');
+  const pay={...paying,amount:Number($('pAmount').value),date:$('pDate').value,month:$('pMonth').value};
+  if(data.payments.some(x=>x.studentId===pay.studentId&&(x.memberId||'')===(pay.memberId||'')&&x.month===pay.month&&x.amount===pay.amount&&x.date===pay.date)&&!confirm('The same payment is already saved. Add it again?')) return;
+  data.payments.push({id:uid(),...pay});
+  $('payBox').close();save();toast('Payment saved.');success();
 };
 function addMember(m={}){
   const row=document.createElement('div');row.className='member';
@@ -1339,9 +1679,11 @@ $('classForm').onsubmit=e=>{
   e.preventDefault();
   if(!$('cStudent').value) return toast('Add a student first.');
   const before=data.schedule.length;
+  const trial=Array.from({length:Number($('cRepeat').value)},(_,i)=>{const d=new Date(selected+'T00:00');d.setDate(d.getDate()+7*i);return {id:'',date:ymd(d),time:$('cTime').value,dur:Number($('cDur').value)};});
+  if(!okOverlap(trial)) return;
   for(let i=0;i<Number($('cRepeat').value);i++){
     const d=new Date(selected+'T00:00');d.setDate(d.getDate()+7*i);
-    data.schedule.push({id:uid(),studentId:$('cStudent').value,date:ymd(d),time:$('cTime').value,topics:$('cTopic').value});
+    data.schedule.push({id:uid(),studentId:$('cStudent').value,date:ymd(d),time:$('cTime').value,topics:$('cTopic').value,subject:$('cSubject').value.trim(),dur:Number($('cDur').value)});
   }
   $('cTopic').value='';save();
   const added=data.schedule.slice(before);
